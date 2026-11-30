@@ -36,7 +36,7 @@
                     <option value="65" {% if request.POST.modelo == '65' %}selected{% endif %}>Cupom</option>
                 </select>
                 <span class="input-group-text">Número:</span>
-                <input type="number" name="numero" aria-label="Número" class="form-control" value="{{request.POST.numero}}" min="1" max="999999999" required>
+                <input type="number" name="numero" aria-label="Número" class="form-control" value="{{request.POST.numero}}" min="1" max="999999999" maxlength="9" required>
                 <span class="input-group-text">Mês:</span>
                 <input type="number" name="mes" aria-label="Mês" class="form-control" value="{{request.POST.mes}}" min="1" max="12" required>
                 <span class="input-group-text">Ano:</span>

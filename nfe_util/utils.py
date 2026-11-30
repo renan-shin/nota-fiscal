@@ -75,7 +75,7 @@ def remove_acentos(texto):
 
     return texto
 
-def gera_qrcode(nfe, empresa):
+def gera_qrcode(nfe, empresa, width, height, texto):
     qr = qrcode.QRCode(
         version=1,                # Tamanho do QR Code (1 é o menor, 40 o maior)
         error_correction=qrcode.constants.ERROR_CORRECT_L, # Nível de correção de erro
@@ -83,15 +83,24 @@ def gera_qrcode(nfe, empresa):
         border=1,                 # Espessura da borda branca
     )
 
-    qr.add_data(nfe.QRCode)
+    qr.add_data(texto)
     qr.make(fit=True)
 
-    diretorio = Diretorio.objects.filter(CNPJ=empresa.emit_CNPJ, TipoArquivo='qrcodes').first()
+    if nfe.ide_mod == 65:
+        tipo_arquivo = 'qrcodes'
+    elif nfe.ide_mod == 55:
+        tipo_arquivo = 'cob'
+    else:
+        tipo_arquivo = ''
+
+    diretorio = Diretorio.objects.filter(CNPJ=empresa.emit_CNPJ, TipoArquivo=tipo_arquivo).first()
     arquivo_img = diretorio.Diretorio + nfe.ide_nNF + '.jpg'
 
     img = qr.make_image(fill_color="black", back_color="white")
-    img_final = img.resize((400, 400), resample=Image.NEAREST)
+    img_final = img.resize((width, height), resample=Image.NEAREST)
     img_final.save(arquivo_img)
+
+    return arquivo_img
 
 def controleInterno(cod_pedido):
     if cod_pedido < 100000000 and cod_pedido > 0:
@@ -288,7 +297,7 @@ def ide(nfe, empresa):
             nfe.NFeRef_refNFe_serie,
             nfe.NFeRef_refNFe_nNF
         )
-    elif nfe.referenciar_NF == 1:
+    elif nfe.referenciar_NF == 1 and nfe.ide_finNFe == 2:
         chaves_referenciada = nfe.ide_NFRefs.split(';')
 
         for chave in chaves_referenciada:
@@ -632,27 +641,30 @@ def det_prod(nfe, nfe_itens, empresa):
         det_obsContItem = obj_nfe_util.obsCont('', '')
         det_obsFiscoItem = obj_nfe_util.obsCont('', '')
 
-        if nfe.ide_finNFe == 4 and nfe.referenciar_NF == 1 and nfe.ide_NFRefs:
-            tabela_cabec = apps.get_model('mdfe_util', empresa.Tabela)
-            tabela_itens = apps.get_model('mdfe_util', empresa.TabelaItens)
-            
-            try:
-                nfe_original = tabela_cabec.objects.filter(chave_acesso=nfe.ide_NFRefs).first()
-            except tabela_cabec.DoesNotExist:
-                return produtos
+        if nfe.ide_finNFe == 4 and nfe.referenciar_NF == 1:
+            tabela_cabec = apps.get_model('nfe_util', empresa.Tabela)
+            tabela_itens = apps.get_model('nfe_util', empresa.TabelaItens)
 
-            for item in nfe_itens:
+            if item.chaveAcessoRef and item.chaveAcessoRef != '':
                 try:
-                    item_nfe_original = tabela_itens.objects.filter(id_nfe=nfe_original.id_nfe, det_nItem=item.det_nItem).first()
+                    nfe_original = tabela_cabec.objects.filter(chave_acesso=item.chaveAcessoRef.replace(' ', '')).first()
+                except tabela_cabec.DoesNotExist:
+                    return produtos
+            
+            if (item.chaveAcessoRef and item.chaveAcessoRef != '') and (item.ref_nItem and item.ref_nItem != ''):
+                det_DFeReferenciado = DFeRefer(item)
+            else:
+                try:
+                    item_nfe_original = tabela_itens.objects.filter(id_nfe=nfe_original.id_nfe, CodProd=item.CodProd).first()
                 except tabela_itens.DoesNotExist:
                     return produtos
 
-                nfe_itens.chaveAcessoRef = nfe_original.chave_acesso
-                nfe_itens.ref_nItem = item_nfe_original.det_nItem
-                nfe_itens.save()
-                nfe_itens.refresh_from_db()
+                item.chaveAcessoRef = nfe_original.chave_acesso
+                item.ref_nItem = item_nfe_original.det_nItem
+                item.save()
+                item.refresh_from_db()
 
-            det_DFeReferenciado = DFeReferenciado(item)
+                det_DFeReferenciado = DFeRefer(item)
         else:
             det_DFeReferenciado = ''
 
@@ -740,6 +752,8 @@ def gIBSCBS(nfe, serie, item):
     grupoIBSMun = gIBSMun(item)
     grupoCBS = gCBS(item)
 
+    print(grupoIBSUF, grupoIBSMun, grupoCBS)
+
     return obj_nfe_util.gIBSCBSv130(
         item.IBSCBS_vBC if item.IBSCBS_vBC else 0,
         grupoIBSUF,
@@ -801,10 +815,10 @@ def gCredPresIBSZFM(item):
         item.gCredPresIBSZFM_vCredPresIBSZFM if item.gCredPresIBSZFM_vCredPresIBSZFM else 0
     )
 
-def DFeReferenciado(item):
+def DFeRefer(item):
     return obj_nfe_util.DFeReferenciado(
-        item.chaveAcessoRef,
-        item.det_nItem if item.det_nItem else 0
+        item.chaveAcessoRef if item.chaveAcessoRef else '',
+        item.ref_nItem if item.ref_nItem else 0
     )
 
 def CredPresumido(item):
@@ -1104,14 +1118,20 @@ def gera_XMLPagto(nfe, empresa):
     pagto_detPag = ''
 
     for fp in formas_pagto:
-        pagto_detPag += obj_nfe_util.detPag(
+        pagto_detPag += obj_nfe_util.detPag2023004(
             '',
             fp.pagamento_tPag.Codigo if fp.pagamento_tPag.Codigo else '',
+            fp.pagamento_xPag_Opc if fp.pagamento_xPag_Opc else '',
             fp.pagamento_vPag if fp.pagamento_vPag else 0,
             fp.pagamento_tpIntegra_Opc if fp.pagamento_tpIntegra_Opc else '',
             fp.pagamento_CNPJ_Opc if fp.pagamento_CNPJ_Opc else '',
             fp.pagamento_tBand_Opc if fp.pagamento_tBand_Opc else '',
-            fp.pagamento_cAut_Opc if fp.pagamento_cAut_Opc else ''
+            fp.pagamento_cAut_Opc if fp.pagamento_cAut_Opc else '',
+            '',
+            '',
+            '',
+            '',
+            ''
         )
 
     return obj_nfe_util.pagamento400(pagto_detPag,nfe.pagamento_vTroco_Opc if nfe.pagamento_vTroco_Opc else 0)
@@ -1655,7 +1675,7 @@ def cancela_nfe(request, nfe, empresa):
                 corpo_email += f'Empresa: {empresa.emit_xNome}, CNPJ {cnpj_formatado}.\n'
                 corpo_email += f'Motivo do cancelamento: {nfe.xJust}'
 
-                email_para = 'tarciana.oliveira@lanmax.com.br'
+                email_para = 'beatriz@lanmax.com.br'
                 cc = 'amanda@lanmax.com.br,sac03@lanmax.com.br,renan@lanmax.com.br'
                 titulo = f'Cancelamento da Nota Fiscal {nfe.ide_nNF}'
 
@@ -1810,7 +1830,7 @@ def gera_xmlgnre(nfe, empresa, receita, detalhamento_receita, data_vencimento, d
 
     valor_gnre = valor
 
-    if receita == '100102' and nfe.dest_UF == 'RJ':
+    if receita == 100102:
         gnre_receitas = GNRE_Receitas.objects.filter(UF=nfe.dest_UF, Codigo=100129).first()
         valor_fcp = nfe.TotalICMS_vFCPUFDest_Opc if nfe.TotalICMS_vFCPUFDest_Opc else 0
 
@@ -1892,8 +1912,8 @@ def envia_gnre(nfe, empresa, receita):
             usuario = ''
             senha = ''
 
-            resultado = obj_nfe_util.EnviaGNRE(empresa.IdentificacaoAmbiente, empresa.Certificado, '2.15', xml_gnre, msg_retws, msg_resultado, nro_recibo, dh_recibo, t_est_proc, proxy, usuario, senha)
-
+            resultado = obj_nfe_util.EnviaGNRE(empresa.IdentificacaoAmbiente, empresa.Certificado, '2.17', xml_gnre, msg_retws, msg_resultado, nro_recibo, dh_recibo, t_est_proc, proxy, usuario, senha)
+            print(resultado)
             status, xml_gnre, msg_retws, msg_resultado, nro_recibo, dh_recibo, t_est_proc = resultado
             
             if status == 100:
@@ -1927,7 +1947,8 @@ def busca_gnre(request, nfe, empresa, nro_recibo, receita):
     usuario = ''
     senha = ''
 
-    resultado = obj_nfe_util.BuscaGNRE(empresa.IdentificacaoAmbiente, empresa.Certificado, '2.15PDF_ARQPGTO', msg_dados, msg_retws, nro_recibo, status, msg_resultado, proxy, usuario, senha)
+    resultado = obj_nfe_util.BuscaGNRE(empresa.IdentificacaoAmbiente, empresa.Certificado, '2.17PDF_ARQPGTO', msg_dados, msg_retws, nro_recibo, status, msg_resultado, proxy, usuario, senha)
+    print(resultado)
     msg_dados, msg_retws, base64_pdf, status, msg_resultado = resultado
 
     if status == 402:

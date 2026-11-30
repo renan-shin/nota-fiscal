@@ -11,6 +11,7 @@ urlpatterns = [
     re_path(r'^status-disponiveis/(?P<tipo>[nm])/(?P<cod_empresa>-?\d+)?/?$', views.status_disponiveis, name='api_status_disponiveis'),
     path('gerar-pix/', views.gerar_pix, name='api_gerar_pix'),
     path('consulta-pix/<str:conta>/<str:inicio>/<str:fim>', views.consulta_pix, name='api_consulta_pix'),
+    path('consulta-pix-txid/<str:conta>/<str:txid>/', views.consulta_pix_by_id, name='api_consulta_pix_by_id'),
     path('consulta-boletos/<str:conta>/<str:data>', views.consulta_boletos, name='api_consulta_boletos'),
     path('cancelar-pix/', views.cancelar_pix, name='api_cancelar_pix'),
     re_path(r'^gerar-orcamento-pdf/(?P<cod_pedido>-?\d+)/$', views.gerar_orcamento_pdf, name='api_gerar_orcamento_pdf'),

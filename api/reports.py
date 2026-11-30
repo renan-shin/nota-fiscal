@@ -14,6 +14,7 @@ from nfe_util.models import *
 from lanmax.models import *
 from io import BytesIO
 from utils.pdf import NumberedCanvas, CheckBox, RadioButton
+from nfe_util.utils import gera_qrcode
 from .boletos import *
 from datetime import datetime
 from django.apps import apps
@@ -443,24 +444,32 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
     paragrafo_info_adc = Paragraph("<b><i><font size='4'>INFORMAÇÕES COMPLEMENTARES</font></i></b><br/><font size='8'>"+texto+"</font>", esquerda)
     width_paragrafo, height_paragrafo = paragrafo_info_adc.wrap(130*mm, 0)
 
+    url_nfe = f"https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&nfe={nfe.chave_acesso}"
+    qrcode_nfe = gera_qrcode(nfe, empresa, 300, 300, url_nfe)
+    img_qrcode_nfe = Image(qrcode_nfe, width=60, height=60, kind='proportional')
+
     data_dados_adicionais = [
         [
             paragrafo_info_adc,
             Paragraph("<b><i><font size='4'>RESERVADO AO FISCO</font></i></b>", esquerda),
+            img_qrcode_nfe
         ],
     ]
     
     tabela_dados_adicionais = Table(
         data_dados_adicionais,
-        colWidths=[135*mm, 71*mm],
+        colWidths=[104*mm, 71*mm, 31*mm,],
         #rowHeights=[height_paragrafo+10,]
     )
     tabela_dados_adicionais.setStyle(TableStyle([
         ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
-        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('VALIGN', (0, 0), (1, -1), 'TOP'),
+        ('VALIGN', (2, 0), (2, -1), 'MIDDLE'),
+        ('ALIGN', (2, 0), (2, -1), 'CENTER'),
         ('LEFTPADDING', (0, 0), (-1, -1), 3),
         ('RIGHTPADDING', (0, 0), (-1, -1), 0),
-        ('TOPPADDING', (0, 0), (-1, -1), 0)
+        ('TOPPADDING', (0, 0), (1, -1), 0),
+        # ('TOPPADDING', (2, 0), (2, -1), 5)
     ]))
 
     # tabela_issqn.wrap(doc.width, doc.topMargin)
@@ -650,25 +659,57 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
             ('SPAN', (0, 0), (1, 0)),
         ]))
 
+        if empresa.emit_CRT == 3:
+            regime = '3 - REGIME NORMAL'
+        elif empresa.emit_CRT == 1:
+            regime = '1 - SIMPLES NACIONAL'
+        elif empresa.emit_CRT == 2:
+            regime = '2 - SIMPLES NACIONAL - EXCESSO DE SUBLIMITE DE RECEITA BRUTA'
+        elif empresa.emit_CRT == 4:
+            regime = '4 - SIMPLES NACIONAL - MICROEMPREENDEDOR INDIVIDUAL (MEI)'
+        else:
+            regime = ''
+
+        data = [
+            [
+                Paragraph(f"<b><i><font size='4'>CÓDIGO DO REGIME TRIBUTÁRIO</font></i></b><br/><font size='11'>{regime}</font>", esquerda_2),
+                Paragraph(f"<b><i><font size='4'>TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS</font></i></b><br/><font size='11'></font>", esquerda_2),
+            ],
+        ]
+
+        tabela_3 = Table(data, colWidths=[103*mm,103*mm], rowHeights=[18,])
+
+        tabela_3.setStyle(TableStyle([
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
+            ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+            ('TOPPADDING', (0, 0), (-1, -1), 1),
+            ('LEFTPADDING', (0, 0), (-1, -1), 3),
+            ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+        ]))
+
         data = [
             [Paragraph("<i><b><font size='6'>DADOS DO PRODUTO/SERVIÇO</font></b></i>", esquerda)],
         ]
 
-        tabela_3 = Table(data, colWidths=[200*mm,], rowHeights=[15,])
+        tabela_4 = Table(data, colWidths=[200*mm,], rowHeights=[15,])
 
-        tabela_3.setStyle(TableStyle())
+        tabela_4.setStyle(TableStyle())
 
         w_1, h_1 = tabela_1.wrap(doc.width, doc.topMargin)
         w_2, h_2 = tabela_2.wrap(doc.width, doc.topMargin)
         w_3, h_3 = tabela_3.wrap(doc.width, doc.topMargin)
+        w_4, h_4 = tabela_4.wrap(doc.width, doc.topMargin)
 
         if canvas.getPageNumber() == 1:
             tabela_1.drawOn(canvas, doc.leftMargin, height-h_1-top_margin-69)
             tabela_2.drawOn(canvas, doc.leftMargin, height-h_1-h_2-top_margin-69)
+            tabela_3.drawOn(canvas, doc.leftMargin, height-h_1-h_2-h_3-top_margin-69)
         else:
             tabela_1.drawOn(canvas, doc.leftMargin, height - h_1 - top_margin)
             tabela_2.drawOn(canvas, doc.leftMargin, height - h_1-h_2-top_margin)
-            tabela_3.drawOn(canvas, doc.leftMargin, height - h_1-h_2-h_3-top_margin+3)
+            tabela_3.drawOn(canvas, doc.leftMargin, height - h_1-h_2-h_3-top_margin)
+            tabela_4.drawOn(canvas, doc.leftMargin, height - h_1-h_2-h_3-h_4-top_margin+3)
 
         canvas.restoreState()
 
@@ -766,7 +807,7 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         left_margin,
         tabela_dados_adicionais_h+7,
         width - 2*left_margin,
-        height-tabela_dados_adicionais_h-205,
+        height-tabela_dados_adicionais_h-223,
         id='framePrimeira'
     )
 
@@ -774,7 +815,7 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         left_margin,
         bottom_margin,
         width - 2*left_margin,
-        height-142,
+        height-160,
         id='frameOutras'
     )
 
@@ -1045,23 +1086,20 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         flow.append(Paragraph("<b><i><font size='6'>FATURA/DUPLICATA</font></i></b>", esquerda))
         flow.append(tabela_fatura)
 
-    flow.append(Paragraph("<b><i><font size='6'>CÁLCULO DO IMPOSTO</font></i></b>", esquerda))
+    flow.append(Paragraph("<b><i><font size='6'>TOTAL DOS PRODUTOS E TOTAL DA NOTA</font></i></b>", esquerda))
 
-    dados_cabec_imposto = [
+    dados_cabec_totais_nf = [
         [
-            Paragraph("<b><i><font size='4'>BASE DE CÁL. DO ICMS</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>VALOR DO ICMS</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>BASE DE CÁLC. ICMS S.T.</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>VALOR DO ICMS SUBST.</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>V. IMP. IMPORTAÇÃO</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>V. ICMS UF REMET.</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>V. FCP UF DEST.</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>V. TOTAL PRODUTOS</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR TOTAL DOS PRODUTOS</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO FRETE</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO SEGURO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>DESCONTO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>OUTRAS DESPESAS</font></i></b>", esquerda_4),
         ]
     ]
 
-    tabela_cabec_imposto_1 = Table(dados_cabec_imposto, colWidths=[25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm], rowHeights=[5,])
-    tabela_cabec_imposto_1.setStyle(TableStyle([
+    tabela_cabec_totais_nf = Table(dados_cabec_totais_nf, colWidths=[41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm,], rowHeights=[5,])
+    tabela_cabec_totais_nf.setStyle(TableStyle([
         ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEABOVE', (0, 0), (-1, -1), 0.5, colors.black),
@@ -1071,58 +1109,145 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
     ]))
 
-    flow.append(tabela_cabec_imposto_1)
+    flow.append(tabela_cabec_totais_nf)
+
+    vprod_formatado = f"{nfe.TotalICMS_vProd or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vfrete_formatado = f"{nfe.TotalICMS_vFrete or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vseg_formatado = f"{nfe.TotalICMS_vSeg or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vdesc_formatado = f"{nfe.TotalICMS_vDesc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    voutro_formatado = f"{nfe.TotalICMS_vOutro or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+    dados_totais_nf = [
+        [
+            Paragraph("<font size='11'>"+vprod_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vfrete_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vseg_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vdesc_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+voutro_formatado+"</font>", esquerda),
+        ]
+    ]
+
+    tabela_totais_nf = Table(dados_totais_nf, colWidths=[41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm,], rowHeights=[13,])
+    tabela_totais_nf.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_totais_nf)
+
+    dados_cabec_valor_nf = [
+        [
+            Paragraph("<b><i><font size='4'>VALOR TOTAL DA NOTA</font></i></b>", esquerda_4),
+        ]
+    ]
+
+    tabela_cabec_valor_nf = Table(dados_cabec_valor_nf, colWidths=[206*mm,], rowHeights=[5,])
+    tabela_cabec_valor_nf.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        #('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_cabec_valor_nf)
+
+    vnf_formatado = f"{nfe.TotalICMS_vNF or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+    dados_valor_nf = [
+        [
+            Paragraph("<font size='11'>"+vnf_formatado+"</font>", esquerda),
+        ],
+    ]
+
+    tabela_valor_nf = Table(dados_valor_nf, colWidths=[206*mm,], rowHeights=[13,])
+    tabela_valor_nf.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_valor_nf)
+
+    flow.append(Paragraph("<b><i><font size='6'>TOTAL DO ICMS/IPI</font></i></b>", esquerda))
+
+    dados_cabec_icms_ipi_1 = [
+        [
+            Paragraph("<b><i><font size='4'>BASE DE CÁLC. DO ICMS</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO ICMS</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>BASE DE CÁLC. ICMS ST</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO ICMS ST</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO IPI</font></i></b>", esquerda_4),
+        ]
+    ]
+
+    tabela_cabec_icms_ipi_1 = Table(dados_cabec_icms_ipi_1, colWidths=[41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm,], rowHeights=[5,])
+    tabela_cabec_icms_ipi_1.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEABOVE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 1),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_cabec_icms_ipi_1)
 
     vbc_formatado = f"{nfe.TotalICMS_vBC or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
     vicms_formatado = f"{nfe.TotalICMS_vICMS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
     vbcst_formatado = f"{nfe.TotalICMS_vBCST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
     vst_formatado = f"{nfe.TotalICMS_vST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vii_formatado = f"{nfe.TotalICMS_vII or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vdifalremet_formatado = f"{nfe.TotalICMS_vICMSUFRemet_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vfcp_formatado = f"{nfe.TotalICMS_vFCPUFDest_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vprod_formatado = f"{nfe.TotalICMS_vProd or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vipi_formatado = f"{nfe.TotalICMS_vIPI or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
 
-    dados_imposto = [
+    dados_icms_ipi_1 = [
         [
-            Paragraph("<font size='11'>"+vbc_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vicms_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vbcst_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vst_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vii_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vdifalremet_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vfcp_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vprod_formatado+"</font>", direita),
+            Paragraph("<font size='11'>"+vbc_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vicms_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vbcst_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vst_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vipi_formatado+"</font>", esquerda),
         ]
     ]
 
-    tabela_imposto_1 = Table(dados_imposto, colWidths=[25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm], rowHeights=[13,])
-    tabela_imposto_1.setStyle(TableStyle([
+    tabela_icms_ipi_1 = Table(dados_icms_ipi_1, colWidths=[41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm,], rowHeights=[13,])
+    tabela_icms_ipi_1.setStyle(TableStyle([
         ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
         ('RIGHTPADDING', (0, 0), (-1, -1), 3),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
     ]))
 
-    flow.append(tabela_imposto_1)
+    flow.append(tabela_icms_ipi_1)
 
-    dados_cabec_imposto = [
+    dados_cabec_icms_ipi_2 = [
         [
-            Paragraph("<b><i><font size='4'>VALOR DO FRETE</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>VALOR DO SEGURO</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>DESCONTO</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>OUTRAS DESPESAS</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>VALOR TOTAL IPI</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>V. ICMS UF DEST.</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>V. TOT. TRIB.</font></i></b>", esquerda_4),
-            Paragraph("<b><i><font size='4'>V. TOTAL DA NOTA</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO FCP</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO FCP RETIDO POR ST</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO DIFAL NA UF DE DESTINO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO FCP NA UF DE DESTINO</font></i></b>", esquerda_4),
         ]
     ]
 
-    tabela_cabec_imposto_2 = Table(dados_cabec_imposto, colWidths=[25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm], rowHeights=[5,])
-    tabela_cabec_imposto_2.setStyle(TableStyle([
+    tabela_cabec_icms_ipi_2 = Table(dados_cabec_icms_ipi_2, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[5,])
+    tabela_cabec_icms_ipi_2.setStyle(TableStyle([
         ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEABOVE', (0, 0), (-1, -1), 0.5, colors.black),
@@ -1132,42 +1257,238 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
     ]))
 
-    flow.append(tabela_cabec_imposto_2)
+    flow.append(tabela_cabec_icms_ipi_2)
 
-    vfrete_formatado = f"{nfe.TotalICMS_vFrete or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vseg_formatado = f"{nfe.TotalICMS_vSeg or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vdesc_formatado = f"{nfe.TotalICMS_vDesc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    voutro_formatado = f"{nfe.TotalICMS_vOutro or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vipi_formatado = f"{nfe.TotalICMS_vIPI or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vfcp_formatado = f"{nfe.TotalICMS_vFCP or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vfcpret_formatado = f"{nfe.TotalICMS_vFCPSTRet or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
     vdifaldest_formatado = f"{nfe.TotalICMS_vICMSUFDest_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vtottrib_formatado = f"{nfe.TotalICMS_vTotTrib or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-    vnf_formatado = f"{nfe.TotalICMS_vNF or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vfcpdest_formatado = f"{nfe.TotalICMS_vFCPUFDest_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
 
-    dados_imposto = [
+    dados_icms_ipi_2 = [
         [
-            Paragraph("<font size='11'>"+vfrete_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vseg_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vdesc_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+voutro_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vipi_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vdifaldest_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vtottrib_formatado+"</font>", direita),
-            Paragraph("<font size='11'>"+vnf_formatado+"</font>", direita),
+            Paragraph("<font size='11'>"+vfcp_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vfcpret_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vdifaldest_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vfcpdest_formatado+"</font>", esquerda),
         ]
     ]
 
-    tabela_imposto_2 = Table(dados_imposto, colWidths=[25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm, 25.7*mm], rowHeights=[13,])
-    tabela_imposto_2.setStyle(TableStyle([
+    tabela_icms_ipi_2 = Table(dados_icms_ipi_2, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[13,])
+    tabela_icms_ipi_2.setStyle(TableStyle([
         ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
         ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
         ('RIGHTPADDING', (0, 0), (-1, -1), 3),
         ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
     ]))
 
-    flow.append(tabela_imposto_2)
+    flow.append(tabela_icms_ipi_2)
+
+    dados_cabec_icms_ipi_3 = [
+        [
+            Paragraph("<b><i><font size='4'>BC DO ICMS MONOFÁSICO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO ICMS MONOFÁSICO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>BC DO ICMS MONOFÁSICO POR RETENÇÃO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO ICMS MONOFÁSICO POR RETENÇÃO</font></i></b>", esquerda_4),
+        ]
+    ]
+
+    tabela_cabec_icms_ipi_3 = Table(dados_cabec_icms_ipi_3, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[5,])
+    tabela_cabec_icms_ipi_3.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEABOVE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 1),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_cabec_icms_ipi_3)
+
+    bcicmsmono_formatado = f"{nfe.totalICMS_qBCMono_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vicmsmono_formatado = f"{nfe.totalICMS_vICMSMono_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    bcicmsmonoreten_formatado = f"{nfe.totalICMS_qBCMonoReten_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vicmsmonoreten_formatado = f"{nfe.totalICMS_vICMSMonoReten_Opc or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+    dados_icms_ipi_3 = [
+        [
+            Paragraph("<font size='11'>"+bcicmsmono_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vicmsmono_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+bcicmsmonoreten_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vicmsmonoreten_formatado+"</font>", esquerda),
+        ]
+    ]
+
+    tabela_icms_ipi_3 = Table(dados_icms_ipi_3, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[13,])
+    tabela_icms_ipi_3.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_icms_ipi_3)
+
+    flow.append(Paragraph("<b><i><font size='6'>TOTAL DO IBS/CBS/IS</font></i></b>", esquerda))
+    
+    dados_cabec_ibs_cbs_is_1 = [
+        [
+            Paragraph("<b><i><font size='4'>VALOR DA CBS</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO IBS UF</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO IBS MUNICÍPIO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO IMPOSTO SELETIVO</font></i></b>", esquerda_4),
+        ]
+    ]
+
+    tabela_cabec_ibs_cbs_is_1 = Table(dados_cabec_ibs_cbs_is_1, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[5,])
+    tabela_cabec_ibs_cbs_is_1.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEABOVE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 1),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_cabec_ibs_cbs_is_1)
+
+    vcbs_formatado = f"{nfe.CBSTot_vCBS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vibsuf_formatado = f"{nfe.IBSTot_vIBS_UF or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vibsmun_formatado = f"{nfe.IBSTot_vIBS_Mun or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vis_formatado = f"{nfe.totalRTC_vIS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+    dados_ibs_cbs_is_1 = [
+        [
+            Paragraph("<font size='11'>"+vcbs_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vibsuf_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vibsmun_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vis_formatado+"</font>", esquerda),
+        ]
+    ]
+
+    tabela_ibs_cbs_is_1 = Table(dados_ibs_cbs_is_1, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[13,])
+    tabela_ibs_cbs_is_1.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_ibs_cbs_is_1)
+
+    dados_cabec_ibs_cbs_is_2 = [
+        [
+            Paragraph("<b><i><font size='4'>VALOR DO IBS MONOFÁSICO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DA CBS MONOFÁSICA</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DO IBS MONOFÁSICO POR RETENÇÃO</font></i></b>", esquerda_4),
+            Paragraph("<b><i><font size='4'>VALOR DA CBS MONOFÁSICA POR RETENÇÃO</font></i></b>", esquerda_4),
+        ]
+    ]
+
+    tabela_cabec_ibs_cbs_is_2 = Table(dados_cabec_ibs_cbs_is_2, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[5,])
+    tabela_cabec_ibs_cbs_is_2.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEABOVE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 1),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_cabec_ibs_cbs_is_2)
+
+    vibsmono_formatado = f"{nfe.MonoTot_vIBSMono or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vcbsmono_formatado = f"{nfe.MonoTot_vCBSMono or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vibsmonoreten_formatado = f"{nfe.MonoTot_vIBSMonoReten or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    vcbsmonoreten_formatado = f"{nfe.MonoTot_vCBSMonoReten or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+    dados_ibs_cbs_is_2 = [
+        [
+            Paragraph("<font size='11'>"+vibsmono_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vcbsmono_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vibsmonoreten_formatado+"</font>", esquerda),
+            Paragraph("<font size='11'>"+vcbsmonoreten_formatado+"</font>", esquerda),
+        ]
+    ]
+
+    tabela_ibs_cbs_is_2 = Table(dados_ibs_cbs_is_2, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[13,])
+    tabela_ibs_cbs_is_2.setStyle(TableStyle([
+        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+        ('TOPPADDING', (0, 0), (-1, -1), 0),
+        ('LEFTPADDING', (0, 0), (-1, -1), 3),
+        ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+        ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    ]))
+
+    flow.append(tabela_ibs_cbs_is_2)
+
+    # flow.append(Paragraph("<b><i><font size='6'>CÁLCULO DO ISSQN</font></i></b>", esquerda))
+        
+    # dados_cabec_issqn = [
+    #     [
+    #         Paragraph("<b><i><font size='4'>INSCRIÇÃO MUNICIPAL</font></i></b>", esquerda_4),
+    #         Paragraph("<b><i><font size='4'>VALOR TOTAL DOS SERVIÇOS</font></i></b>", esquerda_4),
+    #         Paragraph("<b><i><font size='4'>BASE DE CÁLCULO DO ISSQN</font></i></b>", esquerda_4),
+    #         Paragraph("<b><i><font size='4'>VALOR DO ISSQN</font></i></b>", esquerda_4),
+    #     ]
+    # ]
+
+    # tabela_cabec_issqn = Table(dados_cabec_issqn, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[5,])
+    # tabela_cabec_issqn.setStyle(TableStyle([
+    #     ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+    #     ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+    #     ('LINEABOVE', (0, 0), (-1, -1), 0.5, colors.black),
+    #     ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+    #     ('TOPPADDING', (0, 0), (-1, -1), 1),
+    #     ('LEFTPADDING', (0, 0), (-1, -1), 3),
+    #     ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    # ]))
+
+    # flow.append(tabela_cabec_issqn)
+
+    # vissqn_formatado = f"{nfe.Issqn_vISSQN or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    # bcissqn_formatado = f"{nfe.Issqn_vBC or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+    # vtotserv_formatado = f"{0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+
+    # dados_issqn = [
+    #     [
+    #         Paragraph("<font size='11'></font>", esquerda),
+    #         Paragraph("<font size='11'>"+vtotserv_formatado+"</font>", esquerda),
+    #         Paragraph("<font size='11'>"+vissqn_formatado+"</font>", esquerda),
+    #         Paragraph("<font size='11'>"+bcissqn_formatado+"</font>", esquerda),
+    #     ]
+    # ]
+
+    # tabela_issqn = Table(dados_issqn, colWidths=[51.5*mm, 51.5*mm, 51.5*mm, 51.5*mm,], rowHeights=[13,])
+    # tabela_issqn.setStyle(TableStyle([
+    #     ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
+    #     ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+    #     ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+    #     ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+    #     ('TOPPADDING', (0, 0), (-1, -1), 0),
+    #     ('LEFTPADDING', (0, 0), (-1, -1), 3),
+    #     ('RIGHTPADDING', (0, 0), (-1, -1), 3),
+    #     ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+    # ]))
+
+    # flow.append(tabela_issqn)
 
     flow.append(Paragraph("<b><i><font size='6'>TRANSPORTADOR/VOLUMES TRANSPORTADOS</font></i></b>", esquerda))
 
@@ -1285,25 +1606,19 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
 
     dados_itens = [
         [
-            Paragraph("<b><font size='4'>CÓDIGO PRODUTO</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>DESCRIÇÃO DO PRODUTO/SERVIÇO</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>NCM/SH</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>CST</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>CFOP</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>UNID.</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>QUANT.</font></b>", centralizado_5),
+            Paragraph("<b><font size='4'>DESCRIÇÃO DO PRODUTO / SERVIÇO</font></b>", centralizado_5),
+            Paragraph("<b><font size='4'>CST / CFOP</font></b>", centralizado_5),
+            Paragraph("<b><font size='4'>QTD / UN</font></b>", centralizado_5),
             Paragraph("<b><font size='4'>VALOR UNITÁRIO</font></b>", centralizado_5),
             Paragraph("<b><font size='4'>VALOR TOTAL</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>BC ICMS</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>VALOR ICMS</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>VALOR IPI</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>ALIQ. ICMS</font></b>", centralizado_5),
-            Paragraph("<b><font size='4'>ALIQ. IPI</font></b>", centralizado_5),
+            Paragraph("<b><font size='4'>BASES DE CÁLCULO</font></b>", centralizado_5),
+            Paragraph("<b><font size='4'>ALÍQUOTAS</font></b>", centralizado_5),
+            Paragraph("<b><font size='4'>VALOR DOS TRIBUTOS</font></b>", centralizado_5),
         ],
     ]
 
     for item in nfe_itens:
-        valor_unitario = f"{item.prod_vUnCOM or 0:,.3f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        valor_unitario = f"{item.prod_vUnCOM or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         valor_total = f"{item.prod_vProd or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         predbc = f"{item.icms_pRedBC or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         icms_bc = f"{item.icms_vBC or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
@@ -1311,7 +1626,6 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         valor_ipi = f"{item.IPI_vIPI or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         aliq_icms = f"{item.icms_pICMS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         aliq_ipi = f"{item.IPI_pIPI or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
-        cst = f"{item.icms_orig or ''}{item.icms_CST or ''}"
         infAdProd = item.det_infAdprod or ''
         numserie = item.NumSerie or ''
         descricao_prod = item.prod_xProd or ''
@@ -1319,6 +1633,17 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         bcst = f"{item.icms_vBCST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         picmsst = f"{item.icms_pICMSST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         vicmsst = f"{item.icms_vICMSST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        qcom = f"{item.prod_qCOM or 0:,.0f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        ibscbs_bc = f"{item.Ibscbs_vBC or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        is_bc = f"{item.Is_vBC or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        aliq_cbs = f"{item.gCBS_pCBS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        aliq_ibsuf = f"{item.gIBSUF_pIBSUF or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        aliq_ibsmun = f"{item.gIBSMun_pIBSMun or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        aliq_is = f"{item.Is_pIS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        valor_cbs = f"{item.gCBS_vCBS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        valor_ibs_uf = f"{item.gIBSUF_vIBSUF or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        valor_ibs_mun = f"{item.gIBSMun_vIBSMun or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
+        valor_is = f"{item.Is_vIS or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         texto_descricao_prod = descricao_prod
         texto_st = ''
         texto_pRedBC = ''
@@ -1343,26 +1668,28 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         if texto_infAdProd != '':
             texto_descricao_prod = texto_descricao_prod + "<br/>" + texto_infAdProd
 
+        texto_ncm_cclasstrib = 'NCM ' + item.prod_NCM + ' / cClassTrib ' + item.Ibscbs_cClassTrib
+        texto_descricao_prod = texto_descricao_prod + "<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;" + texto_ncm_cclasstrib
+        texto_cst_cfop = f"CST.....{item.icms_orig or ''}{item.icms_CST or ''}<br/>CFOP..{item.prod_CFOP:.0f}"
+        texto_qtd_un = f"{qcom}<br/>{item.prod_uCOM or ''}"
+        texto_bcs = f"ICMS.......{icms_bc}<br/>IBS/CBS..{ibscbs_bc}<br/>IS.............{is_bc}"
+        texto_aliq = f"ICMS....{aliq_icms}% / CBS..{aliq_cbs}%<br/>IBS UF....{aliq_ibsuf}% / IPI..{aliq_ipi}%<br/>IBS MUN..{aliq_ibsmun}% / IS..{aliq_is}%"
+        texto_trib = f"ICMS..{valor_icms} / CBS..{valor_cbs}<br/>IBS UF..{valor_ibs_uf} / IPI..{valor_ipi}<br/>IBS MUN..{valor_ibs_mun} / IS..{valor_is}"
+
         dados_itens.append(
             [
-                Paragraph(f"<font size='7'>{item.prod_cProd or ''}</font>", esquerda),
-                Paragraph(f"<font size='7'>{texto_descricao_prod}</font>", esquerda),
-                Paragraph(f"<font size='7'>{item.prod_NCM or ''}</font>", centralizado),
-                Paragraph(f"<font size='7'>{cst}</font>", centralizado),
-                Paragraph(f"<font size='7'>{item.prod_CFOP or 0:.0f}</font>", centralizado),
-                Paragraph(f"<font size='7'>{item.prod_uCOM or ''}</font>", centralizado),
-                Paragraph(f"<font size='7'>{item.prod_qCOM or 0:.0f}</font>", direita),
-                Paragraph(f"<font size='7'>{valor_unitario}</font>", direita),
-                Paragraph(f"<font size='7'>{valor_total}</font>", direita),
-                Paragraph(f"<font size='7'>{icms_bc}</font>", direita),
-                Paragraph(f"<font size='7'>{valor_icms}</font>", direita),
-                Paragraph(f"<font size='7'>{valor_ipi}</font>", direita),
-                Paragraph(f"<font size='7'>{aliq_icms}</font>", centralizado),
-                Paragraph(f"<font size='7'>{aliq_ipi}</font>", centralizado),
+                Paragraph(f"<font size='6'>{texto_descricao_prod}</font>", esquerda),
+                Paragraph(f"<font size='6'>{texto_cst_cfop}</font>", centralizado),
+                Paragraph(f"<font size='6'>{texto_qtd_un}</font>", centralizado),
+                Paragraph(f"<font size='6'>{valor_unitario}</font>", centralizado),
+                Paragraph(f"<font size='6'>{valor_total}</font>", centralizado),
+                Paragraph(f"<font size='6'>{texto_bcs}</font>", esquerda),
+                Paragraph(f"<font size='6'>{texto_aliq}</font>", esquerda),
+                Paragraph(f"<font size='6'>{texto_trib}</font>", esquerda),
             ]
         )
 
-    tabela_itens = Table(dados_itens, colWidths=[21*mm, 52.5*mm, 12*mm, 7.2*mm, 7.2*mm, 7*mm, 9.7*mm, 15.5*mm, 15.5*mm, 15.5*mm, 13.5*mm, 13.5*mm, 8*mm, 8*mm], repeatRows=1)
+    tabela_itens = Table(dados_itens, colWidths=[49*mm, 13*mm, 13*mm, 17*mm, 17*mm, 26*mm, 30*mm, 41*mm,], repeatRows=1)
     tabela_itens.setStyle(TableStyle([
         ('LINEABOVE', (0, 0), (-1, 0), 0.5, colors.black),
         ('LINEBELOW', (0, 0), (-1, 0), 0.5, colors.black),

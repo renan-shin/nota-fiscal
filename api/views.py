@@ -17,6 +17,7 @@ from mdfe_util.utils import *
 from datetime import datetime, time
 from io import BytesIO
 import shutil, requests, os
+import time as t
 from .pix import *
 from email_validator import validate_email, EmailNotValidError
 from rest_framework.decorators import api_view
@@ -623,19 +624,19 @@ def gerar_pix(request):
 
     if cod_pedido <= 9999999:
         cursor.execute(
-            "SELECT c.RazaoSocial, c.CNPJ, pa.Vencimento, pa.Conta FROM GreenMotor.dbo.Pagamentos pa INNER JOIN GreenMotor.dbo.Pedidos p ON pa.CodPedido = p.CodPedido " \
+            "SELECT c.RazaoSocial, c.CNPJ, pa.Vencimento, pa.Conta, p.StatusPed, p.Equipe FROM GreenMotor.dbo.Pagamentos pa INNER JOIN GreenMotor.dbo.Pedidos p ON pa.CodPedido = p.CodPedido " \
             "INNER JOIN GreenMotor.dbo.Clientes c ON p.CodCliente = c.CodCliente " \
-            "WHERE (StatusPed = %s OR StatusPed LIKE %s) AND pa.CodPedido = %s AND NumParcela = %s AND Forma = %s AND Status IS NULL",
-            ['Inicial', 'Pend%', cod_pedido, num_parcela, 'Pix',]
+            "WHERE (p.StatusPed = %s OR p.StatusPed LIKE %s OR p.StatusPed LIKE %s) AND pa.CodPedido = %s AND pa.NumParcela = %s AND pa.Forma = %s AND pa.Status IS NULL",
+            ['Inicial', 'Pend%', 'Aprov%', cod_pedido, num_parcela, 'Pix',]
         )
 
         txid = f'{str(cod_pedido)}{uuid.uuid4().hex[:28].upper()}'
     else:
         cursor.execute(
-            "SELECT c.RazaoSocial, c.CNPJ, pa.Vencimento, pa.Conta FROM Lanmax.dbo.Pagamentos pa INNER JOIN Lanmax.dbo.Pedidos p ON pa.CodPedido = p.CodPedido " \
+            "SELECT c.RazaoSocial, c.CNPJ, pa.Vencimento, pa.Conta, p.StatusPed, p.Equipe FROM Lanmax.dbo.Pagamentos pa INNER JOIN Lanmax.dbo.Pedidos p ON pa.CodPedido = p.CodPedido " \
             "INNER JOIN Lanmax.dbo.Clientes c ON p.CodCliente = c.CodCliente " \
-            "WHERE (StatusPed = %s OR StatusPed LIKE %s) AND pa.CodPedido = %s AND NumParcela = %s AND Forma = %s AND Status IS NULL",
-            ['Inicial', 'Pend%', cod_pedido, num_parcela, 'Pix',]
+            "WHERE (p.StatusPed = %s OR p.StatusPed LIKE %s OR p.StatusPed LIKE %s) AND pa.CodPedido = %s AND pa.NumParcela = %s AND pa.Forma = %s AND pa.Status IS NULL",
+            ['Inicial', 'Pend%', 'Aprov%', cod_pedido, num_parcela, 'Pix',]
         )
 
         txid = f'{str(cod_pedido)}{uuid.uuid4().hex[:26].upper()}'
@@ -645,8 +646,14 @@ def gerar_pix(request):
     if not result:
         return JsonResponse({'erro': True, 'mensagem': 'Título PIX não encontrado!'})
 
-    keys = ('razao_social', 'cnpj', 'vencimento', 'conta')
+    keys = ('razao_social', 'cnpj', 'vencimento', 'conta', 'status_ped', 'equipe')
     titulo_pix = dict(zip(keys, result))
+
+    if titulo_pix.get('equipe') == 1 and ('Aprov' in titulo_pix.get('status_ped')):
+        return JsonResponse({'erro': True, 'mensagem': 'Não é possível gerar PIX para pedido de Máquinas com status Aprovado!'})
+
+    if titulo_pix.get('equipe') in(9,100) and ('Aprov' not in titulo_pix.get('status_ped')):
+        return JsonResponse({'erro': True, 'mensagem': 'Não é possível gerar PIX para pedido de Peças com status diferente de Aprovado!'})
 
     conta_lanmax = Conta.objects.using('lanmax').get(Conta=titulo_pix.get('conta'))
     empresa_filial = EmpresaFilial.objects.using('lanmax').get(empresa_filial=conta_lanmax.Empresa)
@@ -735,13 +742,54 @@ def consulta_pix(request, conta, inicio, fim):
             f.write(r.text)
 
         return JsonResponse({'erro': False, 'mensagem': 'Sucesso!'})
+
+@csrf_exempt
+def consulta_pix_by_id(request, conta, txid):
+    conta_lanmax = Conta.objects.using('lanmax').get(Conta=conta)
+    url = "https://secure.api.itau/pix_recebimentos/v2/cob/" + txid
+    token_itau = get_token_itau(conta_lanmax.Empresa)
+
+    headers = {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ' + token_itau
+    }
+
+    r = requests.get(url, headers=headers, cert=(conta_lanmax.caminho_arquivo_crt, conta_lanmax.caminho_arquivo_key))
+
+    if r.status_code == 200:
+        print(r.text)
+        dados = json.loads(r.text)
+
+        horario_pagamento = ''
+
+        if "pix" in dados and len(dados["pix"]) > 0:
+            primeiro_pix = dados["pix"][0]
+            
+            # 2. Verifica se o campo "horario" existe dentro desse item do Pix
+            if "horario" in primeiro_pix:
+                horario_pagamento = dados['pix'][0]['horario']
+
+        return JsonResponse(
+            {
+                'erro': False,
+                'status': dados.get("status"),
+                'chave': dados.get('chave'),
+                'txid': dados.get('txid'),
+                'pixCopiaECola': dados.get('pixCopiaECola'),
+                'valor': dados['valor']['original'],
+                'horario': horario_pagamento
+            }
+        )
+    else:
+        return JsonResponse({'erro': True, 'mensagem': r.text}, json_dumps_params={'indent': 4, 'ensure_ascii': False})
     
 @csrf_exempt
 def consulta_boletos(request, conta, data):
     conta_lanmax = Conta.objects.using('lanmax').get(Conta=conta)
     empresa = EmpresaFilial.objects.using('lanmax').get(empresa_filial=conta_lanmax.Empresa)
     id_francesa = f'{str(conta_lanmax.Ag).zfill(4)}{str(conta_lanmax.CC).zfill(7)}{conta_lanmax.Digito}'
-    url = f"https://boletos.cloud.itau.com.br/boletos/v3/francesas/{id_francesa}/movimentacoes?data={data}&tipoMovimentacao=liquidacoes&nossoNumero=70545354"
+    url = f"https://boletos.cloud.itau.com.br/boletos/v3/francesas/{id_francesa}/movimentacoes?data={data}&tipoMovimentacao=liquidacoes&nossoNumero=70529145"
     print(url)
     token_itau = get_token_itau(conta_lanmax.Empresa)
 
@@ -829,7 +877,7 @@ def transmitir_nfce(request):
         status_retorno, msg_retorno = envia_nfe_sincrono(request, nfe, empresa)
 
         if status_retorno == 100:
-            gera_qrcode(nfe, empresa)
+            gera_qrcode(nfe, empresa, 400, 400, nfe.QRCode)
 
             cursor.execute('SELECT fp.Descricao,f.pagamento_vPag FROM FormasPagto_NFE f INNER JOIN FormasPagto fp ON f.pagamento_tPag = fp.Codigo WHERE id_nfe = %s AND ide_serie = %s ORDER BY f.pagamento_nForma', [nfe.id_nfe, nfe.ide_serie,])
 
@@ -1058,6 +1106,8 @@ def carta_correcao(request):
         nfe.save()
         nfe.refresh_from_db()
 
+        gerar_danfe_cce(request, empresa_filial, id_nfe, 0)
+
         return JsonResponse({'erro': False, 'status': status, 'mensagem': 'CC-e gerada com sucesso!'})
     else:
         return JsonResponse({'erro': True, 'status': status, 'mensagem': msg_retorno})
@@ -1238,34 +1288,45 @@ def gerar_gnre(request):
         if not data_pagamento:
             return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Necessário informar data de pagamento!'})
 
-        gera_xmlgnre(nfe, empresa, receita, detalhamento_receita, data_vencimento, data_pagamento)
-        status_envia_gnre = envia_gnre(nfe, empresa, receita)
-
-        if status_envia_gnre == 100:
-            if int(nfe.Pedido) < 100000000:
-                pedido = Pedido.objects.using('greenmotor').get(cod_pedido=nfe.Pedido)
-            else:
-                pedido = Pedido.objects.using('lanmax').get(cod_pedido=nfe.Pedido)
-
-            if receita == 100099:
-                nro_recibo = pedido.gnre_protocolo
-            elif receita == 100102:
-                nro_recibo = pedido.difal_protocolo
-            elif receita == 100129:
-                nro_recibo = pedido.fcp_protocolo
-            else:
-                nro_recibo = ''
-
-            # time.sleep(5)
-
-            status_busca_gnre = busca_gnre(request, nfe, empresa, nro_recibo, receita)
-
-            if status_busca_gnre == 402:
-                return JsonResponse({'erro': False, 'status': 100, 'mensagem': 'GNRE gerado com sucesso!'})
-            else:
-                return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Erro ao buscar GNRE!'})
+        if int(nfe.Pedido) < 100000000:
+            pedido = Pedido.objects.using('greenmotor').get(cod_pedido=nfe.Pedido)
         else:
-            return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Erro ao gerar GNRE!'})
+            pedido = Pedido.objects.using('lanmax').get(cod_pedido=nfe.Pedido)
+
+        if receita == 100099:
+            nro_recibo = pedido.gnre_protocolo
+        elif receita == 100102:
+            nro_recibo = pedido.difal_protocolo
+        elif receita == 100129:
+            nro_recibo = pedido.fcp_protocolo
+        else:
+            nro_recibo = ''
+
+        status_busca_gnre = 0
+
+        if nro_recibo is None or nro_recibo == '':
+            gera_xmlgnre(nfe, empresa, receita, detalhamento_receita, data_vencimento, data_pagamento)
+            status_envia_gnre = envia_gnre(nfe, empresa, receita)
+
+            if status_envia_gnre == 100:
+                if receita == 100099:
+                    nro_recibo = pedido.gnre_protocolo
+                elif receita == 100102:
+                    nro_recibo = pedido.difal_protocolo
+                elif receita == 100129:
+                    nro_recibo = pedido.fcp_protocolo
+
+                t.sleep(5)
+                status_busca_gnre = busca_gnre(request, nfe, empresa, nro_recibo, receita)
+            else:
+                return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Erro ao gerar GNRE!'})
+        else:
+            status_busca_gnre = busca_gnre(request, nfe, empresa, nro_recibo, receita)
+                
+        if status_busca_gnre == 402:
+            return JsonResponse({'erro': False, 'status': 100, 'mensagem': 'GNRE gerado com sucesso!'})
+        else:
+            return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Erro ao buscar GNRE!'})
     else:
         return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'NF-e não possui ST ou DIFAL!'})
 

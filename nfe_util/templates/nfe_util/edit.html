@@ -512,6 +512,7 @@
             <div class="tab-pane fade" id="produtos-tab-pane" role="tabpanel" aria-labelledby="produtos-tab" tabindex="0">
                 <table class="table table-sm table-hover table-bordered table-striped table-responsive mt-2" id="table-produtos">
                     <thead>
+                        <th><font size="2">ID</font></th>
                         <th><font size="2">N° Item</font></th>
                         <th><font size="2">CodProd</font></th>
                         <th><font size="2">Cd. Produto</font></th>
@@ -541,6 +542,7 @@
                     <tbody>
                         {% for item in nfe_itens %}
                         <tr>
+                            <td><font size="2">{{item.id_item}}</font></td>
                             <td><font size="2">{{item.det_nItem}}</font></td>
                             <td><font size="2">{{item.CodProd}}</font></td>
                             <td><font size="2">{{item.prod_cProd}}</font></td>

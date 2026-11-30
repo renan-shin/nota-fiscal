@@ -301,6 +301,12 @@ class NFe(models.Model):
     tribRet_vBCRetPrev = models.FloatField(null=True)
     tribRet_vRetPrev = models.FloatField(null=True)
     NFAntePgto_chaveNFe = models.CharField(null=True, max_length=255)
+    totalRTC_vProdLiqTot = models.FloatField(null=True)
+    tpRegimeIBSCBS_Opc = models.IntegerField(null=True)
+    gTribSNTot_vIBSSN = models.FloatField(null=True)
+    gTribSNTot_vCBSSN = models.FloatField(null=True)
+    Issqn_vBC = models.FloatField(null=True, db_column='ISSQN_vBC')
+    Issqn_vISSQN = models.FloatField(null=True, db_column='ISSQN_vISSQN')
 
     class Meta:
         abstract = True
@@ -572,18 +578,18 @@ class NFeItens(models.Model):
     cCredPresumido = models.CharField(null=True, max_length=255)
     pCredPresumido = models.FloatField(null=True)
     vCredPresumido = models.FloatField(null=True)
-    IS_CST = models.CharField(null=True, max_length=255)
+    Is_CST = models.CharField(null=True, max_length=255, db_column='IS_CST')
     IS_cClassTrib = models.CharField(null=True, max_length=255)
-    IS_vBC = models.FloatField(null=True)
-    IS_pIS = models.FloatField(null=True)
-    IS_vIS = models.FloatField(null=True)
+    Is_vBC = models.FloatField(null=True, db_column='IS_vBC')
+    Is_pIS = models.FloatField(null=True, db_column='IS_pIS')
+    Is_vIS = models.FloatField(null=True, db_column='Is_vIS')
     IS_pISEspec_Opc = models.FloatField(null=True)
     IS_uTrib_Opc = models.CharField(null=True, max_length=255)
     IS_qTrib_Opc = models.FloatField(null=True)
-    IBSCBS_CST = models.CharField(null=True, max_length=255)
-    IBSCBS_cClassTrib = models.CharField(null=True, max_length=255)
+    Ibscbs_CST = models.CharField(null=True, max_length=255, db_column='IBSCBS_CST')
+    Ibscbs_cClassTrib = models.CharField(null=True, max_length=255, db_column='IBSCBS_cClassTrib')
     IBSCBS_indDoacao_Opc = models.CharField(null=True, max_length=255)
-    IBSCBS_vBC = models.FloatField(null=True)
+    Ibscbs_vBC = models.FloatField(null=True, db_column='IBSCBS_vBC')
     gIBSUF_pIBSUF = models.FloatField(null=True)
     gIBSUF_pDif_Opc = models.FloatField(null=True)
     gIBSUF_vDif_Opc = models.FloatField(null=True)
@@ -660,6 +666,13 @@ class NFeItens(models.Model):
     gCredPresIBSZFM_tpCredPresIBSZFM = models.FloatField(null=True)
     gCredPresIBSZFM_vCredPresIBSZFM = models.FloatField(null=True)
     ref_nItem = models.IntegerField(null=True)
+    prod_vUnCOMLiq = models.FloatField(null=True)
+    prod_vProdLiq = models.FloatField(null=True)
+    cAtivSN_Opc = models.CharField(null=True, max_length=2)
+    gTribSN_pIBSSN_Opc = models.FloatField(null=True)
+    gTribSN_vIBSSN_Opc = models.FloatField(null=True)
+    gTribSN_pCBSSN_Opc = models.FloatField(null=True)
+    gTribSN_vCBSSN_Opc = models.FloatField(null=True)
 
     class Meta:
         abstract = True
@@ -957,6 +970,7 @@ class FormasPagto_NFE(models.Model):
     pagamento_CNPJ_Opc = models.CharField(null=True, max_length=14)
     pagamento_tBand_Opc = models.CharField(null=True, max_length=2)
     pagamento_cAut_Opc = models.CharField(null=True, max_length=20)
+    pagamento_xPag_Opc = models.CharField(null=False, max_length=60)
 
     class Meta:
         managed = False
