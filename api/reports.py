@@ -444,8 +444,7 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
     paragrafo_info_adc = Paragraph("<b><i><font size='4'>INFORMAÇÕES COMPLEMENTARES</font></i></b><br/><font size='8'>"+texto+"</font>", esquerda)
     width_paragrafo, height_paragrafo = paragrafo_info_adc.wrap(130*mm, 0)
 
-    url_nfe = f"https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&nfe={nfe.chave_acesso}"
-    qrcode_nfe = gera_qrcode(nfe, empresa, 300, 300, url_nfe)
+    qrcode_nfe = gera_qrcode(nfe, empresa)
     img_qrcode_nfe = Image(qrcode_nfe, width=60, height=60, kind='proportional')
 
     data_dados_adicionais = [
@@ -1143,14 +1142,18 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
 
     dados_cabec_valor_nf = [
         [
+            '',
+            '',
+            '',
+            '',
             Paragraph("<b><i><font size='4'>VALOR TOTAL DA NOTA</font></i></b>", esquerda_4),
         ]
     ]
 
-    tabela_cabec_valor_nf = Table(dados_cabec_valor_nf, colWidths=[206*mm,], rowHeights=[5,])
+    tabela_cabec_valor_nf = Table(dados_cabec_valor_nf, colWidths=[41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm,], rowHeights=[5,])
     tabela_cabec_valor_nf.setStyle(TableStyle([
-        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
-        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBEFORE', (-1, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (-1, 0), (-1, -1), 0.5, colors.black),
         #('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('TOPPADDING', (0, 0), (-1, -1), 0),
@@ -1164,15 +1167,19 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
 
     dados_valor_nf = [
         [
+            '',
+            '',
+            '',
+            '',
             Paragraph("<font size='11'>"+vnf_formatado+"</font>", esquerda),
         ],
     ]
 
-    tabela_valor_nf = Table(dados_valor_nf, colWidths=[206*mm,], rowHeights=[13,])
+    tabela_valor_nf = Table(dados_valor_nf, colWidths=[41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm, 41.2*mm,], rowHeights=[13,])
     tabela_valor_nf.setStyle(TableStyle([
-        ('LINEBEFORE', (0, 0), (-1, -1), 0.5, colors.black),
-        ('LINEAFTER', (0, 0), (-1, -1), 0.5, colors.black),
-        ('LINEBELOW', (0, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBEFORE', (-1, 0), (-1, -1), 0.5, colors.black),
+        ('LINEAFTER', (-1, 0), (-1, -1), 0.5, colors.black),
+        ('LINEBELOW', (-1, 0), (-1, -1), 0.5, colors.black),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('TOPPADDING', (0, 0), (-1, -1), 0),
         ('LEFTPADDING', (0, 0), (-1, -1), 3),
@@ -1628,7 +1635,7 @@ def gerar_pdf_danfe(empresa, nfe, nfe_itens, boletos):
         aliq_ipi = f"{item.IPI_pIPI or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         infAdProd = item.det_infAdprod or ''
         numserie = item.NumSerie or ''
-        descricao_prod = item.prod_xProd or ''
+        descricao_prod = item.prod_cProd + ' / ' + item.prod_xProd or ''
         mvast = f"{item.icms_pMVAST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         bcst = f"{item.icms_vBCST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')
         picmsst = f"{item.icms_pICMSST or 0:,.2f}".replace(',', 'X').replace('.', ',').replace('X', '.')

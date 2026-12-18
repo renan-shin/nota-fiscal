@@ -80,6 +80,9 @@ class Pedido(models.Model):
     cod_oper = models.IntegerField(null=False, default=True, db_column='CodOper')
     valor_total = models.DecimalField(max_digits=21, decimal_places=2, null=False, db_column='ValorTotal')
     vdnf = models.DecimalField(null=False, max_digits=21, decimal_places=2, default=0.0, db_column='VDNF')
+    total_icms_st = models.DecimalField(null=False, max_digits=21, decimal_places=2, default=0.0, db_column='TotalICMSST')
+    valor_frete = models.DecimalField(null=False, max_digits=21, decimal_places=2, default=0.0, db_column='ValorFrete')
+    total_ipi = models.DecimalField(null=False, max_digits=21, decimal_places=2, default=0.0, db_column='TotalIPI')
 
     class Meta:
         managed = False

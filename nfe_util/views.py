@@ -174,6 +174,7 @@ def edit(request, empresa_filial, id_nfe):
         cpl_dest = request.POST.get('cpl_dest', '')
         bairro_dest = request.POST.get('bairro', '')
         estado = request.POST.get('estado', '')
+        cpais_dest = request.POST.get('dest_cpais', '')
         opcao_modfrete = request.POST.get('opcao_modfrete', '')
         cnpj_transp = request.POST.get('cnpj_transp', '')
         ie_transp = request.POST.get('ie_transp', '')
@@ -197,6 +198,9 @@ def edit(request, empresa_filial, id_nfe):
         entrega_xmun = request.POST.get('xmun_entrega', '')
         entrega_bairro = request.POST.get('bairro_entrega', '')
         chave_ref = request.POST.get('chave-ref', '')
+        ie_entrega = request.POST.get('ie_entrega', '')
+        uf_entrega = request.POST.get('uf_entrega', '')
+        cep_entrega = request.POST.get('cep_entrega', '')
 
         if nfe.status_sefaz != 'NFe não enviada' and int(nfe.ide_mod) == 55 and opcao_envio_email not in('0','1','2','3'):
             messages.error(request, 'Opção de envio de e-mail inválida!')
@@ -330,10 +334,14 @@ def edit(request, empresa_filial, id_nfe):
             nfe.dest_fone = fone_dest
             nfe.dest_xBairro = bairro_dest
             nfe.dest_CEP = cep_dest.replace('-','')
+            nfe.dest_cPais = cpais_dest
             nfe.status_sefaz = status
             nfe.Transmitir = transmitir
             nfe.CCe = cce
             nfe.Cancelar = cancelar
+            nfe.entrega_IE = ie_entrega
+            nfe.entrega_UF = uf_entrega
+            nfe.entrega_CEP = cep_entrega.replace('-','')
             nfe.XML_Transmitido = xml_transmitido
 
             if nfe.status_sefaz == 'NFe não enviada':

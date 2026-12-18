@@ -1,0 +1,738 @@
+FlexDocs Documentos Eletrônicos
+
+DLL de utilidades da NF-e - NFe_Util_2G_v5.07a (C) 2008-2026 - Todos os direitos reservados
+
+Vide guia on-line, disponível em www.flexdocs.net/guiaNFe
+
+2026-12-17 - NT 2025/010 v1.01 - correções e alterações Valor Comercial
+
+* [RTC-5.0.7a-001] - correção para informar o valor total da nota fiscal (vNFTot ou vNF na ausência do vNFTot) no canhoto
+* [RTC-5.0.7a-002] - alteração para possibilitar a apresentação dos seguintes valores no DANFE
+
+  +---------------------- +---------------------------+-------------------------------+----------------------+
+  |       DIRETIVA        |     COLUNA VLR TOTAL      |   VALOR TOTAL DOS PRODUTOS    |  VALOR TOTAL DA NOTA |
+  +---------------------- +---------------------------+-------------------------------+----------------------+
+  |  comportamento padrão | vProd + vIBS + vCBS + vIS | vProd + vIBS + vCBs + vIS     |        vNFTot        |
+  +---------------------- +---------------------------+-------------------------------+----------------------+
+  |       [VPROD]         | vProd                     | vProd                         |         vNF          |
+  +---------------------- +---------------------------+-------------------------------+----------------------+
+  |       [VITEM]         | vItem                     | vNFTot                        |        vNFTot        |
+  +---------------------- +---------------------------+-------------------------------+----------------------+
+
+* [RTC-5.0.7a-003] - correção para usar vNF como valor total da nota quando for informado [VPROD]
+
+2026-12-11 - NT 2025/002 v1.60
+
+ * [RTC-5.0.7-001] - criação do grupo emit/gIdentificacaoAdicional (C23)
+ * [RTC-5.0.7-002] - criação do grupo gContranotaPR(C26)
+   public string emitente_v160(string _CNPJ, string _CPF, string _xNome, string _xFant, string _xLgr, string _nro, string _xCpl, string _xBairro, string _cMun, string _xMun, string _UF, string _CEP, string _cPais, string _xPais, string _fone, string _IE, string _IEST, string _IM, string _CNAE, string _CRT, string _ISUFEmit, string tpRegimeIBSCBS, string CPFAdicional_Opc, string CNPJAdicional_Opc, string cIndOpCN_Opc)
+
+ * [RTC-5.0.7-003] - criação do grupodest/gIdentificacaoAdicional(E21)
+ * [RTC-5.0.7-004] - novo campo: cCIBObra (E20)
+   string destinatario_v160(string _CNPJ, string _CPF, string _idEstrangeiro, string _xNome, string _xLgr, string _nro, string _xCpl, string _xBairro, string _cMun, string _xMun, string _UF, string _CEP, string _cPais, string _xPais, string _fone, string _indIEDest, string _IE, string _IESUF, string _IM, string _email)
+
+ * [RTC-5.0.7-005] - criação do grupo identProd(LC01)
+   string identProd(string tpIdentProd_Opc, string cIdentProd_Opc, string indAutomotor_Opc)
+
+ * [RTC-5.0.7-006] - criação da tag cIdentProd(LC01)
+   string cIdentProd(string cIdentProd_Opc)
+
+ * [RTC-5.0.7-007] - criação do grupo gRedBC(UB16a)
+   string gIBSCBSv160(double vBC, string gIBSUF, string gIBSMun, double vIBS, string gCBS, string gTribRegular_Opc, string gTribCompraGov_Opc, double vRedBCIBS_Opc, double vRedBCCBS_Opc)
+
+ * [RTC-5.0.7-008] - criação do grupo gRefNFe(VD02)
+   string gRefNFe(string refNFe)
+
+ * [RTC-5.0.7-009] - acréscimo/deslocamento do gPagAntecipado
+   string detalhe_v160(int nItem, string produto, string imposto, string infAdProd_Opc, double pDevol_Opc, double vIPIDevol_Opc, string obsContItem_Opc, string obsFiscoItem_Opc, double vItem_Opc, string DFeReferenciado_Opc, string gPagAntecipado_Opc)
+
+ * [RTC-5.0.7-010] - novo campo  nDPI (I07)
+   string produto_v160(string cProd, string cEAN, string xProd, string NCM, string NVE_Opc, string CEST_Opc, string indEscala_Opc, string CNPJFab_Opc, string cBenef_Opc, string EXTIPI_Opc, int CFOP, string uCom, string qCom, string vUnCom, double vProd, string cEANTrib, string uTrib, string qTrib, string vUnTrib, double vFrete, double vSeg, double vDesc, double vOutro, int indTot, string DI_Opc, string detExport_Opc, string DetEspecifico_Opc, string xPed_Opc, string nItemPed_Opc, string nFCI_Opc, string rastro_Opc, string credPresumido_Opc, int indBemMovelUsado_Opc, string tpCredPresIBSZFM_Opc, string vUnComLiq, double vProdLiq, string cAtivSN_Opc, string nDPI_Opc)
+
+ * [RTC-5.0.7-011] - novo campo indTransicao408 (UB56a)
+   string gCBS_v160(double pCBS, double pDif_Opc, double vDif_Opc, double pDevTrib_Opc, double vDevTrib_Opc, double pRedAliq_Opc, double pAliqEfet_Opc, string gALCZFMCBS_Opc, double vCBS, string indTransicao408_Opc)
+
+ * [RTC-5.0.7-012] - novo campo gTransfCred/competApur(UB106a)
+   string gTransfCred_v160(string competApur, double vIBS, double vCBS)
+
+ * [RTC-5.0.7-013] - novo campo gEstornoCred/dPerda(UB118a)
+   string gEstornoCred_v160(double vIBSEstCred, double vCBSEstCred, string dPerda_Opc)
+
+ * [RTC-5.0.7-014] - novo campo xDecPag(UB122a)
+   string gCredPresOper_v160(double vBCCredPres, string cCredPres, double pIBSCredPres_Opc, double vIBSCredPres_Opc, double vIBSCredPresCondSus_Opc, double pCBSCredPres_Opc, double vCBSCredPres_Opc, double vCBSCredPresCondSus_Opc, int gerarxDecPag)
+
+ * [RTC-5.0.7-015] - novo campo DFeReferenciado/indRefPerda(VC04)
+   string DFeReferenciado_v160(string chaveAcesso, int nItem, int indRefPerda)
+
+ * [RTC-5.0.7-016] - acréscimo da tag nDPI no produto400VFP - VFP
+
+   camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM | vUnComLiq | vProdLiq | cAtivSN | nDPI"
+   camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM | vUnComLiq | vProdLiq | cAtivSN"
+   camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM | vUnComLiq | vProdLiq"
+   camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM"
+   camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado"
+   camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido"
+   camposV400 = "indEscala | CNPjFab | cBenef | nFCI | rastro"
+
+* [RTC-5.0.7-017] - eliminação da MessageBox no gerarDanfeRTC quando ocorre um erro inesperado
+
+2026-12-08
+
+ * [RTC-5.0.6d-001] - Correção na apresentação das informações complementares em nova página quando o DANFE ocupar uma única página.
+
+ * [RTC-5.0.6d-002] - [EVITAR LINHA ORFAO] - Para tentar evitar que um item seja impresso em duas páginas, o controle pode falhar se um item necessitar de  mais de 4 linhas em razão da descrição e as informações adicionais do produto forem muito extensa e ocuparem mais de 4 linhas, também vai falhar no primeiro item do DANFE em orientação paisagem e não existir espaço suficiente para gerar o item;
+
+ * [RTC-5.0.6d-003] - [SEM FATURA] - corrigir comportamento.
+
+ * [RTC-5.0.6d-004] - vUnComLiq - não gerar a tag quando o vProdLiq = 0
+
+ * [RTC-5.0.6d-005] - [DANFE] - força a geração do DANFE "antigo" no geraPdfDANFE ignorando a existência da tag <IBSCBS>.
+
+ * [RTC-5.0.6d-006] - Alteração para que o valor da tag vTotNF seja informado como VALOR TOTAL DA NOTA em substituição ao valor da tag vNF, torna sem efeito a Opção [VNFTOT] 
+
+ * [RTC-5.0.6d-007] - Alteração para mostrar a coluna VLR TOTAL com o somatório vProd + vIBS + vCBS + vIS e a coluna VLR UNIT com o resultado do (vProd + vIBS + vCBS + vIS) / vCom
+
+ * [RTC-5.0.6d-008] - [VPROD] - gera o PDF utilizando os valores do vProd e vUnCom informados no XML sem acrescentar o vIBS. vCBS e vIS.
+
+ * [RTC-5.0.6d-009] - Tratamento para evitar erro na aplicação quando não existir a tag CST do ICMS no XML (NF-e de débito/crédito não tem o grupo ICMS).
+
+
+2026-12-03
+
+ * [RTC-5.0.6c-001] - Correção do valor da base de cálculo do IS no DANFE
+
+ * [RTC-5.0.6c-002] - Redução no tamanho da fonte da UND no DANFE e deslocamento para uma linha abaixo
+
+ * [RTC-5.0.6c-003] - Opção [CSOSN] para substituir a literal "CST" por "CSOSN" no DANFE
+
+ * [RTC-5.0.6c-004] - Correção da verificação da necessidade de iniciar uma nova página para evitar que a última linha da página invada o quadro DADOS ADICIONAIS.
+
+ * [RTC-5.0.6c-005] - Opção [VNFTOT] para que o valor da tag vTotNF seja informado como VALOR TOTAL DA NOTA em substituição ao valor da tag vNF
+
+2026-12-01
+
+ * [RTC-5.0.6b-001] - Correção para mostrar [MENSAGEM=textoMensagem]
+
+ * [RTC-5.0.6b-002] - Correção para destacar o item da nota fiscal com uso de fundo colorido [ZEBRADO=cor] 
+
+ * [RTC-5.0.6b-003] - Correção na informação do Valor do IBS/CBS da monofasia no total
+
+ * [RTC-5.0.6b-004] - [SEM ISSQN] - não gerar o quadro "CÁLCULO DO ISSQN" quando inexistirem informações.
+
+ * [RTC-5.0.6b-005] - [SEM FATURA] - não gerar o quadro "FATURA/DUPLICATAS" quando inexistirem informações.
+
+ * [RTC-5.0.6b-006] - [SEM IBS/CBS] - não gerar as linhas com campos de exibição condicionada do "TOTAL DO IBS/CBS/IS" quando inexistirem informações da linha.
+
+ * [RTC-5.0.6b-007] - [SEM ICMS/IPI] - não gerar as linhas com campos de exibição condicionada do "TOTAL DO ICMS/IPI" quando inexistirem informações da linha.
+
+ * [RTC-5.0.6b-008] - [SEM TRANSPORTE] - não gerar o quadro "TRANSPORTADOR/VOLUMES TRANSPORTADOS" quando o campo modFrete = "9-sem frete".
+
+ * [RTC-5.0.6b-009] - [BORDA] -> desenha borda externa do documento
+
+ * [RTC-5.0.6b-010] - [EXIBECPRODINICIO] - acrescenta o cProd - campo código do produto no início da descrição do produto                     
+
+ * [RTC-5.0.6b-011] - [EXIBECPRODFINAL] - acrescenta o cProd - campo código do produto no fim da descrição do produto
+
+ * [RTC-5.0.6b-012] - correção na sublinhamento da coluna Base de Cálculo 
+
+ * [RTC-5.0.6b-013] - adequação da exibição do endereço do emitente
+
+ * [RTC-5.0.6b-014] - [MarcaDagua=xml] - marca da agua, sem comprovação de funcionamento
+
+ * [RTC-5.0.6b-015] - [MENSAGEMRECIBO=] - Correção para substituir a mensagem do recibo
+
+ * [RTC-5.0.6b-016] - Alteração para não gerar o vProdLiq, vUnComLiq e  vProdLiqTot quando informado zero ou vazio.
+
+
+2026-11-27
+
+ * [RTC-5.0.6a-001] - geraDanfeRTC - correção para eliminar a visualização automática do PDF
+
+
+2026-11-26
+
+ * [RTC-5.0.6-001] - geraDanfeRTC - gerador de DANFE em PDF com novo leiaute da RTC
+
+    int gerarDanfeRTC(string XML, string logo, string parametros, out string msgResultado)
+
+ *  [RTC-5.0.6-002] - geraPdfDANFE - alterado usar o geraDanfeRTC quando o XML possuir o grupo <IBSCBS>, para forçar a geração de uma nota que não tem o grupo IBSCBS, informe [IBSCBS] parâmetro parametros
+
+
+2026-11-14
+
+  * [RTC-5.0.5a-001] - correção do nome da tag tpRegimeIBSCBS no grupo emit
+
+2026-11-13
+
+  - NT2026-005 - Simples Nacional
+
+  * [RTC-5.0.5-001] - acréscimo da tag tpRegimeIBSBS no grupo emit
+
+    string emitenteSN(string CNPJ, string IE, string IEST_Opc, string xNome, string xFant_Opc, string xLgr, string nro, string xCpl_Opc, string xBairro, string cMun, string xMun, string CEP_Opc, string UF, string fone_Opc, string CRT_Opc, string ISUFEmit_Opc, string tpRegimeIBSCBS_Opc)
+
+  * [RTC-5.0.5-002] - acréscimo da tag cAtivSN no grupo prod
+
+    string produtoSN(string cProd, string cEAN, string xProd, string NCM, string NVE_Opc, string CEST_Opc, string indEscala_Opc, string CNPJFab_Opc, string cBenef_Opc, string EXTIPI, int CFOP, string uCom, string qCom, string vUnCom, double vProd, string cEANTrib, string uTrib, string qTrib, string vUnTrib, double vFrete, double vSeg,double vDesc, double vOutro, int indTot, string DI, string detExport_Opc, string DetEspecifico, string xPed, string nItemPed, string nFCI_Opc, string rastro_Opc, string credPresumido_Opc, int indBemMovelUsado_Opc, string tpCredPresIBSZFM_Opc, string vUnComLiq, double vProdLiq, string cAtivSN_Opc)
+
+  * [RTC-5.0.5-003] - acréscimo da tag cAtivSN no produto400VFP - VFP
+
+    camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM | vUnComLiq | vProdLiq | cAtivSN" camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM | vUnComLiq | vProdLiq" camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM" camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado" camposV400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido" camposV400 = "indEscala | CNPjFab | cBenef | nFCI | rastro"
+
+  * [RTC-5.0.5-004] - grupo gTribSN
+
+    string gTribSN(double pIBSSN_Opc, double vIBSSN_Opc, double pCBSSN_Opc, double vCBSSN_Opc )
+
+  * [RTC-5.0.5-005] - acréscimo do grupo gTribSN no IBSCBS
+
+    string IBSCBSSN(string CST, string cClassTrib, string indDoacao_Opc, string gTributo, string gEstornoCred_Opc, string gCredPresumido_Opc, string SN)
+
+  * [RTC-5.0.5-006] - grupo gTribSN do total
+
+    string gTribSNTot(double vIBSSN, double vCBSSN)
+
+  * [RTC-5.0.5-007] - acréscimo do grupo gTribSN no gIBSCBSTot
+
+    string IBSCBSTotSN(double vBCIBSCBS, string gIBS_Opc, string gCBS_Opc, string gMono_Opc, string gEstornoCred_Opc, string gTribSN_Opc)
+
+ *  [RTC-5.0.5-008] - alteração para sempre gerar a tag vProdLiqTot do grupo total
+
+
+2026-10-27
+
+ * [RTC-5.0.4a-001] - correção da posição do vProdLiqTot
+
+   string totalRTCvProdLiqTot(string ICMSTot, string ISSQNtot, string retTrib, double vIS, string IBSCBSTot, double vNFTot, double vProdLiqTot)
+
+
+2026-10-20
+
+ - NT2026-008 - Valor Líquido do Produto
+
+ * [RTC-5.0.4-001] - vUnComLiq e vProdLiq
+
+   string produtoRTCvProdLiq(string cProd, string cEAN, string xProd, string NCM, string NVE_Opc, string CEST_Opc, string indEscala_Opc, string CNPJFab_Opc, string cBenef_Opc, string EXTIPI_Opc, int CFOP, string uCom, string qCom, string vUnCom, double vProd, string cEANTrib, string uTrib, string qTrib, string vUnTrib, double vFrete, double vSeg, double vDesc, double vOutro, int indTot, string DI_Opc, string detExport_Opc, string DetEspecifico_Opc, string xPed_Opc, string nItemPed_Opc, string nFCI_Opc, string rastro_Opc, string credPresumido_Opc, int indBemMovelUsado_Opc, string tpCredPresIBSZFM_Opc, string vUnComLiq, double vProdLiq)
+
+ * [RTC-5.0.4-002] - vUnComLiq e vProdLiq VFP - produto400VFP
+
+ * [RTC-5.0.4-003] - vICMSPrevisto
+
+                    string ICMSPrevistoPagAnt(double vICMSPrevisto)
+
+ * [RTC-5.0.4-004] - vProdLiqTot
+
+                    string totalRTCvProdLiqTot(string ICMSTot, string ISSQNtot, string retTrib, double vIS, string IBSCBSTot, double vNFTot, double vProdLiqTot)
+
+ - NT2026-006 - Split Payment
+
+
+ * [RTC-5.0.4-005] - gPgto
+
+                    string gPgto(int nPag, string idTransacao, string tpMeioPgto, string CNPJReceb, string CNPJBasePSP)
+
+ * [RTC-5.0.4-006] - NF-e
+
+   string NFeRTC(string versao, string Id, string ide, string emit, string avulsa_Opc, string dest_Opc, string retirada_Opc, string entrega_Opc, string detalhes, string total, string transp, string cobr_Opc, string pag_Opc, string infAdic_Opc, string exporta_Opc, string compra_Opc, string cana_Opc, string autXML_Opc, string infRespTec_Opc, string infIntermed_Opc, string agropecuario_Opc, string gPgtoVinc_Opc)
+
+
+ * [RTC-5.0.4-007] - Evento 110300 - vinculação da transação de pagamento da DF-e
+
+   string ev110300_vinculaPagto(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string nProt, string idTransacao, string tpMeioPgto, string CNPJReceb, string CNPJBasePSP, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca) 
+
+
+
+2026-10-09 - correções diversas
+
+  * [RTC-5.0.3a-001] - correção da quantidade de casas decimais do vBCMonoRet
+
+  * [RTC-5.0.3a-002] - validaAssinatura - alteração para permitir a validação da assinatura digital de XML que tenham mais de uma assinatura digital
+                                          a validação da assinatura será realizada somente na primeira assinatura digital encontrada e as demais assinaturas serão ignoradas.
+
+
+2026-09-10
+
+   * [RTC-5.0.3-001] - gIBSCBSMono da v1.50
+
+     public string gIBSCBSMonov150(string gIBSMonoAdRem_Opc, string gIBSMonoAdValorem_Opc, string gCBSMonoAdRem_Opc, string gCBSMonoAdValorem_Opc, double vTotIBSMonoItem, double vTotCBSMonoItem)
+
+   * [RTC-5.0.3-002] - gIBSMonoAdRem
+
+     public string gIBSMonoAdRem(double qBCMono_Opc, double adRemIBS_Opc, double vIBSMono_Opc, double qBCMonoReten_Opc, double adRemIBSReten_Opc, double vIBSMonoReten_Opc, double vIBSMonoRet_Opc, double qBCBioComb_Opc, double vIBSDiferenca_Opc)
+
+   * [RTC-5.0.3-003] - gIBSMonoAdValorem
+
+     public string gIBSMonoAdValorem(double vBCMono_Opc, double pAliqMonoUF_Opc, double vIBSMonoUF_Opc, double pAliqMonoMun_Opc, double vIBSMonoMun_Opc, double vIBSMono_Opc, double vBCMonoReten_Opc, double pAliqMonoReten_Opc, double vIBSMonoReten_Opc, double vIBSMonoRet_Opc, double qBCBioComb_Opc, double vIBSDiferenca_Opc)
+
+   * [RTC-5.0.3-004] - gCBSMonoAdRem
+
+     public string gCBSMonoAdRem(double qBCMono_Opc, double adRemCBS_Opc, double vCBSMono_Opc, double qBCMonoReten_Opc, double adRemCBSReten_Opc, double vCBSMonoReten_Opc, double vCBSMonoRet_Opc, double qBCBioComb_Opc, double vCBSDiferenca_Opc)
+
+   * [RTC-5.0.3-005] - gCBSMonoAdValorem
+
+     public string gCBSMonoAdValorem(double vBCMono_Opc, double pAliqMonoCBS_Opc, double vCBSMono_Opc, double vBCMonoReten_Opc, double pAliqMonoReten_Opc, double vCBSMonoReten_Opc, double vCBSMonoRet_Opc, double qBCBioComb_Opc, double vCBSDiferenca_Opc)
+
+   * [RTC-5.0.3-006] - tratamento para o CNPJ alfa não ultrapassar o quadro no geraPdfDANFE
+
+   * [RTC-5.0.3-007] - alteração para permitir a omissão de qualquer tributo no grupo imposto
+
+   * [RTC-5.0.3-008] - alteração para permitir a omissão da IE nos dados do emitente da NF-e para contribuinte exclusivo do IBS/CBS - NT2026/007
+
+   * [RTC-5.0.3-009] - alteração para aceitar o "Autorizado o uso da NF-e, com alerta” (cStat = 120) como situação de NF-e autorizada
+
+
+2026-07-07
+
+   * [RTC-5.0.2b-001] - correção na geração do nProcSuframa no gALCZFMCBS
+   * [RTC-5.0.2b-002] - correção na geração do pAliqEfetRegCBS no gALCZFMCBS
+
+2026-07-02
+
+   * [RTC-5.0.2a-001] - correção no tratamento do CPF no criaChaveNFe2G
+
+2026-06-25
+
+   * [RTC-5.0.2-001] identificadorRTCv140  - acréscimo da tag cIndOp 
+
+     string identificadorRTCv140(int cUF, int cNF, string natOp, int mod, int serie, int nNF, string dhEmi, string dhSaiEnt, int tpNF, int idDest, string cMunFG, string NFref_Opc, int tpImp, int tpEmis, int cDV, int tpAmb, int finNFe, int indFinal, int indPres, int procEmi, string verProc, string dhCont, string xJust, int indIntermed_Opc, string cMunFGIBS_Opc, string tpNFDebito_Opc, string tpNFCredito_Opc, string gCompraGov_Opc, string NFePagAntecipado_Opc, string dPrevEntrega_Opc, string cIndOp_Opc)
+
+   * [RTC-5.0.2-002] identificadorRTCVFP - acréscimo da tag cIndOp
+
+     camposRTC_Opc = "cMunFGIBS | tpNFDebito | tpNFCredito | gCompraGov | gPagAntecipado"
+     camposRTC_Opc = "cMunFGIBS | tpNFDebito | tpNFCredito | gCompraGov | gPagAntecipado | dPrevEntrega"
+     camposRTC_Opc = "cMunFGIBS | tpNFDebito | tpNFCredito | gCompraGov | gPagAntecipado | dPrevEntrega | cIndOp"
+
+   * [RTC-5.0.2-003] gCompraGovv140 - acréscimo do refDFeAnt
+
+     string gCompraGovv140(int tpEnteGov, double pRedutor, int tpOperGov, string refDFeAnt_Opc)
+
+   * [RTC-5.0.2-004] refDFeAnt
+
+     string refDFeAnt(string chaveDFe)
+
+   * [RTC-5.0.2-005] emitenteRTC - acréscimo da tag ISUFEmit 
+
+     string emitenteRTC(string CNPJ, string CPF, string xNome, string xFant, string xLgr, string nro, string xCpl, string xBairro, string cMun, string xMun, string UF, string CEP, string cPais, string xPais, string fone, string IE, string IEST, string IM, string CNAE, string CRT, string ISUFEmit)
+
+   * [RTC-5.0.2-006] IS - alteração do nome da tag pISEspec para adRemIS
+
+     string IS(string CSTIS, string cClassTribIS, double vBCIS, double pIS, double adRemIS_Opc, string uTrib_Opc, double qTrib_Opc, double vIS)
+  
+   * [RTC-5.0.2-007] gIBSUFv140 - acréscimo do pDevTrib
+
+     string gIBSUFv140(double pIBSUF, double pDif_Opc, double vDif_Opc, double pDevTrib_Opc, double vDevTrib_Opc, double pRedAliq_Opc, double pAliqEfet_Opc, double vIBSUF)
+
+   * [RTC-5.0.2-008] gIBSMunv140 - acréscimo do pDevTrib
+
+     string gIBSMunv140(double pIBSMun, double pDif_Opc, double vDif_Opc, double pDevTrib_Opc, double vDevTrib_Opc, double pRedAliq_Opc, double pAliqEfet_Opc, double vIBSMun)
+
+   * [RTC-5.0.2-009] gCBSv140 - acréscimo do pDevTrib e gALCZFMCBS
+
+     string gCBSv140(double pCBS, double pDif_Opc, double vDif_Opc, double pDevTrib_Opc, double vDevTrib_Opc, double pRedAliq_Opc, double pAliqEfet_Opc, string gALCZFMCBS_Opc, double vCBS)
+
+   * [RTC-5.0.2-010] gALCZFMCBS - novo grupo
+
+     string gALCZFMCBS(int tpALCZFMCBS, string nProcSuframa_Opc, double pAliqEfeRegCBS, double vTribRegCBS)
+
+   * [RTC-5.0.2-011] gCredPresOperv140 - detalhamento do evento 211110 - Solicitação de apropriação de crédito presumido	
+
+     string gCredPresOperv140(int nItem, double vBCCredPres, string cCredPres, double pIBSCredPres_Opc, double vIBSCredPres_Opc, double pCBSCredPres_Opc, double vCBSCredPres_Opc)
+
+
+
+2026-06-08
+
+   * atualização dos schemas XML para aceitar o CNPJ Alfanumérico
+
+2026-04-12
+
+   * [RTC-5.0.1-001] - ICMS - CST=51 - gerar pRedBC com zero quando vBC>0 ou pICMS > 0 ou vICMSOp > 0
+
+   * [RTC-5.0.1-002] - ICMS - CST=90 - gerar cBenefRBC, vICMSOp, pDif, vICMSDif, pFCPDif, vFCDif, vFCPEfet e indDeduzDeson quando informados
+
+   * [RTC-5.0.1-003] - ICMS - ICMSPart - aceitar P20 para gerar CST=20 gerar vICMSDeson, motDesICMS e indDeuzDeson quando informados
+
+   * [RTC-5.0.1-004] - CNPJ alfanumérico - adequações para aceitar na geração da chave de acesso, geração do DANFE e validação do CNPJ.
+
+2025-11-08
+
+   * [RTC-5.0.0n-001] - correção da geração do grupo guiaTransito
+
+2025-11-04 - 5.0.0m
+
+   * [RTC-5.0.0m-001] - alteração da tag nItemDFeRef do grupo gConsumo para nItem  
+   * [RTC-5.0.0m-002] - correção do IBSCBSv130 para gerar gEstornoCred quando informado
+   * [RTC-5.0.0m-003] - eliminação do gIBSCredPres e gCBSCredPres da geração do gIBSCBS
+
+     string gIBSCBSv130(double vBC, string gIBSUF, string gIBSMun, double vIBS, string gCBS, string gTribRegular_Opc, string gTribCompraGov_Opc)
+
+   * [RTC-5.0.0m-004] - correção nos nomes das tag vCredPres no gCredPresOper
+
+
+2025-10-28 - 5.0.0l
+
+   * [RTC-5.0.0l-001] - correção da quantidade de casas decimais da tag qConsumo do grupo qConsumo para 11v4 
+
+   * [RTC-5.0.0l-002] - correção da quantidade de casas decimais da tag qPerecimento do grupo gPerecimento para 11v4 
+
+   * [RTC-5.0.0l-003] - correção da quantidade de casas decimais da tag qImobilizado do grupo gImobilizacao para 11v4 
+
+   * [RTC-5.0.0l-004] - correção da quantidade de casas decimais da tag qComb do grupo gConsumoComb para 11v4 
+
+   * [RTC-5.0.0l-005] - correção da quantidade de casas decimais da tag qNaoFornecida do grupo gItemNaoFornecido para 11v4 
+
+   * [RTC-5.0.0l-006] - correção da quantidade de casas decimais da tag qtde do grupo gConsumoZFM para 11v4
+
+   * [RTC-5.0.0l-007] - correção da quantidade de casas decimais da tag qPerecimento do grupo gPerecimentoCIF para 11v4
+
+   * [RTC-5.0.0l-008] - alteração da tag nItem do grupo gConsumo para nItemDFeRef 
+
+   * [RTC-5.0.0l-009] - alteração para aceitar o tpAutor=1 no ev211110_credPresumido
+
+   * [RTC-5.0.0l-010] - correção da tag vCredPres do grupo gCredPres para vBC 
+
+   * [RTC-5.0.0l-011] - alteração para gerar o grupo gRed do grupo IBSMun quando pRedAliq > 0 ou pAliqEfet > 0
+
+   * [RTC-5.0.0l-012] - alteração para gerar o grupo gRed do grupo CBS quando pRedAliq > 0 ou pAliqEfet > 0
+
+   * [RTC-5.0.0l-013] - Criação do identificadorRTCv130 para acréscimo da tag dPrevEntrega no grupo ide 
+
+     string identificadorRTCv130(int cUF, int cNF, string natOp, int mod, int serie, int nNF, string dhEmi, string dhSaiEnt, int tpNF, int idDest, string cMunFG, string NFref_Opc, int tpImp, int tpEmis, int cDV, int tpAmb, int finNFe, int indFinal, int indPres, int procEmi, string verProc, string dhCont, string xJust, int indIntermed_Opc, string cMunFGIBS_Opc, string tpNFDebito_Opc, string tpNFCredito_Opc, string gCompraGov_Opc, string NFePagAntecipado_Opc, string dPrevEntrega_Opc)
+
+   * [RTC-5.0.0l-014] - acréscimo da tag tpCredPresIBSZFM no grupo prod
+
+     string produtoRTCv130(string cProd, string cEAN, string xProd, string NCM, string NVE_Opc, string CEST_Opc, string indEscala_Opc, string CNPJFab_Opc, string cBenef_Opc, string EXTIPI_Opc, int CFOP, string uCom, string qCom, string vUnCom, double vProd, string cEANTrib, string uTrib, string qTrib, string vUnTrib, double vFrete, double vSeg, double vDesc, double vOutro, int indTot, string DI_Opc, string detExport_Opc, string DetEspecifico_Opc, string xPed_Opc, string nItemPed_Opc, string nFCI_Opc, string rastro_Opc, string credPresumido_Opc, int indBemMovelUsado_Opc, string tpCredPresIBSZFM_Opc)
+
+   * [RTC-5.0.0l-015] - criação do IBSCBSv130 para acréscimo da tag indDoacao no grupo IBSCBS e gAjusteCompet, gEstornoCred e gCredPresOper 
+
+     string IBSCBSv130(string CST, string cClassTrib, string indDoacao_Opc, string gTributo, string gEstornoCred_Opc, string gCredPresumido_Opc)
+
+   * [RTC-5.0.0l-016] - criação do gAjusteCompet
+
+     string gAjusteCompet(string competApur, double vIBS, double vCBS)
+
+   * [RTC-5.0.0l-017] - criação do gEstornoCred
+
+     string gEstornoCred(double vIBSEstCred, double vCBSEstCred)
+
+   * [RTC-5.0.0l-018] - criação do gCredPresOper
+
+     string gCredPresOper(double vBCCredPres, string cCredPres, double pIBSCredPres_Opc, double vIBSCredPres_Opc, double vIBSCredPresCondSus_Opc, double pCBSCredPres_Opc, double vCBSCredPres_Opc, double vCBSCredPresCondSus_Opc)
+
+   * [RTC-5.0.0l-019] - criação do gCredPresIBSZFMv130
+
+     string gCredPresIBSZFMv130(string competApur, int tpCredPresIBSZFM, double vCredPresIBSZFM)
+
+   * [RTC-5.0.0l-020] - criação do IBSCBSTotv130 para acréscimo do gEstornoCred
+
+     string IBSCBSTotv130(double vBCIBSCBS, string gIBS_Opc, string gCBS_Opc, string gMono_Opc, string gEstornoCred)
+
+   * [RTC-5.0.0l-021] - Evento 112150 Atualização da Data de Previsão de Entrega Emitente
+
+     string ev112150_atualizaDataPrevEntrega(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string dPrevEntrega, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca)
+
+   * [RTC-5.0.0l-022] - acréscimo da tag tpCredPresIBSZFM no grupo produto400VFP
+
+     camposv400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado | tpCredPresIBSZFM" 
+
+   * [RTC-5.0.0l-023] - eliminação do tpAutor no XML do evento 110001 cancelamento
+
+   * [RTC-5.0.0l-024] - acréscimo da tag dPrevEntrega no identificadorRTCVFP
+
+     camposRTC_Opc = "cMunFGIBS | tpNFDebito | tpNFCredito | gCompraGov | gPagAntecipado | dPrevEntrega"
+
+   * [RTC-5.0.0l-025] - correção da geração do grupo agropecuario para permitir múltiplas ocorrências do grupo defensivo
+
+2025-09-10 - 5.0.0k
+
+   * [RTC-5.0.0k-001] - alteração para não gerar o vItem quando = 0 no detalheRTC
+   * [RTC-5.0.0k-002] - alteração para considerar o cStat=150 como Autorização de Uso Válida
+   * [RTC-5.0.0k-003] - correção dos nome das tag vCredIBS e vCredCBS no gCredito
+   * [RTC-5.0.0k-004] - correção do descEvento do evento 212110 - Manifestação sobre Pedido de Transferência de Crédito de IBS em Operação de Sucessão
+   * [RTC-5.0.0k-005] - correção do descEvento do evento 212120 - Manifestação sobre Pedido de Transferência de Crédito de CBS em Operação de Sucessão
+   * [RTC-5.0.0k-006] - alteração para tratar a rejeição por falha de schema XML cStat=225
+   * [RTC-5.0.0k-007] - alteração para sempre gerar o vIBS do grupo gIBSCBS
+
+2025-08-30 - 5.0.0j
+
+   * [RTC-5.0.0j-001] - correção da quantidade de casas decimais da tag pISEspec do grupo IS para 3v2-4 
+   * [RTC-5.0.0j-002] - correção da quantidade de casas decimais da tag pAliqEfet do grupo gIBSUF para 3v2-4 
+   * [RTC-5.0.0j-003] - correção da quantidade de casas decimais da tag pAliqEfet do grupo gIBSMun para 3v2-4 
+   * [RTC-5.0.0j-004] - correção da quantidade de casas decimais da tag pAliqEfet do grupo gCBS para 3v2-4 
+
+2025-08-15 - 5.0.0i
+
+   * [RTC-5.0.0i-001] AssinarNFCe400 - correção da assinatura do QRCode da versão 3
+
+2025-08-10 - 5.0.0h
+
+   * [RTC-5.0.0h-001] acréscimo da tag vIBS no gIBSCBS
+
+     string gIBSCBS(double vBC, string gIBSUF, string gIBSMun, double vIBS, string gCBS, string gTribRegular_Opc, string gIBSCredPres_Opc, string gCBSCredPres_Opc, string gTribCompraGov_Opc)
+
+      A tag vIBS só está sendo gerada quando o conteúdo > 0, caso precise gerar a tag com conteúdo zero, informe vIBS=0.001 para gerar a tag <vIBS>0.00</vIBS>
+
+   * [RTC-5.0.0h-002] alteração da estrutura do grupo gIBSCBSMono
+
+   * [RTC-5.0.0h-003] alteração do nItem para atributo no gCredPres
+
+   * [RTC-5.0.0h-004] alteração do nItem para atributo e dos nomes das tags do DFeReferenciado do gConsumo
+
+     string gConsumo(int nItem, double vIBS, double vCBS, double qConsumo, string uConsumo, string DFeRef, int nItemDFeRef)
+
+   * [RTC-5.0.0h-005] alteração do nItem para atributo no gImobilizacao
+
+   * [RTC-5.0.0h-006] alteração do nItem para atributo no gConsumoComb
+
+   * [RTC-5.0.0h-007] alteração na descrição do evento 211124
+
+   * [RTC-5.0.0h-008] alteração do nItem para atributo no gPerecimento
+
+   * [RTC-5.0.0h-009] alteração na descrição do evento 112130
+
+   * [RTC-5.0.0h-010] alteração do nItem para atributo no gCredito
+
+   * [RTC-5.0.0h-011] alteração do nItem para atributo no gItemNaoFornecido
+
+   * [RTC-5.0.0h-012] alteração do nItem para atributo no gConsumoZFM
+
+   * [RTC-5.0.0h-013] Evento 112130 - gera grupo gPerecimento com estorno
+
+     string gPerecimentoCIF(int nItem, double vIBS, double vCBS, double qPerecimento, string uPerecimento, double vEstornoIBS, double vEstornoCBS)
+
+
+2025-07-31 - 5.0.0g
+
+   * [RTC-5.0.0g-001] correção para permitir a omissão das tags do IBSCBSMono
+
+2025-07-24 - 5.0.0f
+
+   * [RTC-5.0.0f-001] correção do tpEvento e nome do método de 412120 para 212110
+
+   * [RTC-5.0.0f-002] correção do tpEvento e nome do método de 412130 para 212120
+
+2025-07-08 - 5.0.0e
+
+   * [RTC-5.0.0e-001] correção para não gerar as tags vIS e vNFTot no grupo total quando o valor = 0
+
+   * [RTC-5.0.0e-002] grupo identificadorRTCVFP
+
+     string identificadorRTCVFP(int cUF, int cNF, string natOp, int mod, int serie, int nNF, string dhEmi, string dhSaiEnt, int tpNF, int idDest, string cMunFG, string NFref_Opc, int tpImp, int tpEmis, int cDV, int tpAmb, int finNFe, int indFinal, int indPres, int procEmi, string verProc, string dhCont, string xJust, int indIntermed_Opc, string camposRTC_Opc)
+
+     camposRTC_Opc = "cMunFGIBS | tpNFDebito | tpNFCredito | gCompraGov | gPagAntecipado"
+
+     produto400VFP - acréscimo de indBemMovelUsado
+
+     camposv400 = "indEscala | CNPJFab | cBenef | nFCI | rastro | credPresumido | indBemMovelUsado" 
+
+2025-07-04 - 5.0.0d
+
+   * [RTC-5.0.0d-001] permitir nProt com 15 ou 17 dígitos no cancelamento e outros eventos que exigem o nProt
+
+2025-07-02 - v5.0.0c
+
+   * [RTC-5.0.0c-001] correção no nome do grupo ISTot do grupo totalRTC
+
+   * [RTC-5.0.0c-002] correção no nome da tag vBCIBSCBS do grupo IBSCBSTot
+
+
+2025-07-01 - v5.00b
+
+   * [RTC-5.0.2-001] modificação da geração do qTrib do grupo IS para formato com 4 casas decimais
+
+   * [RTC-5.0.2-002] modificação da geração do qBCMono do gIBSCBSMono para formato com 4 casas decimais
+
+   * [RTC-5.0.2-003] modificação da geração do qBCMonoReten do gIBSCBSMono para formato com 4 casas decimais
+
+   * [RTC-5.0.2-004] modificação da geração do qBCMonoRet do gIBSCBSMono para formato com 4 casas decimais
+
+
+2025-06-26 - v5.00a
+
+   * [RTC-5.0.0-047] produtoRTC    
+
+  string produtoRTC(string cProd, string cEAN, string xProd, string NCM, string NVE_Opc, string CEST_Opc, string indEscala_Opc, string CNPJFab_Opc, string cBenef_Opc, string EXTIPI_Opc, int CFOP, string uCom, string qCom, string vUnCom, double vProd, string cEANTrib, string uTrib, string qTrib, string vUnTrib, double vFrete, double vSeg, double vDesc, double vOutro, int indTot, string DI_Opc, string detExport_Opc, string DetEspecifico_Opc, string xPed_Opc, string nItemPed_Opc, string nFCI_Opc, string rastro_Opc, string credPresumido_Opc, int indBemMovelUsado_Opc)
+
+2025-06-18 - v5.00
+
+  * [RTC-5.0.0-001] grupo ide com novas tags RTC
+  
+     string identificadorRTC(int cUF, int cNF, string natOp, int mod, int serie, int nNF, string dhEmi, string dhSaiEnt, int tpNF, int idDest, string cMunFG, string NFref_Opc, int tpImp, int tpEmis, int cDV, int tpAmb, int finNFe, int indFinal, int indPres, int procEmi, string verProc, string dhCont, string xJust, int indIntermed_Opc, string cMunFGIBS_Opc, string tpNFDebito_Opc, string tpNFCredito_Opc, string gCompraGov_Opc, string NFePagAntecipado_Opc)
+
+  * [RTC-5.0.0-002] grupo gCompraGov
+
+     string gCompraGov(int tpEnteGov, double pRedutor, int tpOperGov)
+
+  * [RTC-5.0.0-003] grupo IS
+
+     string IS(string CSTIS, string cClassTribIS, double vBCIS, double pIS, double pISEspec_Opc, string uTrib_Opc, double qTrib_Opc, double vIS)
+
+  * [RTC-5.0.0-004] grupo IBSCBS
+
+     string IBSCBS(string CST, string cClassTrib, string gTributo, string gCredPresIBSZFM_Opc)
+
+  * [RTC-5.0.0-005] grupo gIBSUF
+
+     string gIBSUF(double pIBSUF, double pDif_Opc, double vDif_Opc, double vDevTrib_Opc, double pRedAliq_Opc, double pAliqEfet_Opc, double vIBSUF)
+
+  * [RTC-5.0.0-006] grupo gIBSMun
+
+     string gIBSMun(double pIBSMun, double pDif_Opc, double vDif_Opc, double vDevTrib_Opc, double pRedAliq_Opc, double pAliqEfet_Opc, double vIBSMun)
+
+  * [RTC-5.0.0-007] grupo gCBS
+
+     string gCBS(double pCBS, double pDif_Opc, double vDif_Opc, double vDevTrib_Opc, double pRedAliq_Opc, double pAliqEfet_Opc, double vCBS)
+
+  * [RTC-5.0.0-008] grupo gTribRegular
+
+     string gTribRegular(string CSTReg, string cClassTribReg, double pAliqEfetRegIBSUF, double vTribRegIBSUF, double pAliqEfetRegIBSMun, double vTribRegIBSMun, double pAliqEfetRegCBS, double vTribRegCBS)
+
+  * [RTC-5.0.0-009] grupo gIBSCredPres
+           
+     string gIBSCredPres(string cCredPres, double pCredPres, double vCredPres_Alt, double vCredPresCondSus_Alt)
+
+  * [RTC-5.0.0-010] grupo gCBSCredPres
+
+     string gCBSCredPres(string cCredPres, double pCredPres, double vCredPres_Alt, double vCredPresCondSus_Alt)
+
+  * [RTC-5.0.0-011] grupo gIBSCBSMono 
+
+     string gIBSCBSMono(double qBCMono, double adRemIBS, double adRemCBS, double vIBSMono, double vCBSMono, double qBCMonoReten_Opc, double adRemIBSReten_Opc, double vIBSMonoReten_Opc, double adRemCBSReten_Opc, double vCBSMonoReten_Opc, double qBCMonoRet_Opc, double adRemIBSRet_Opc, double vIBSMonoRet_Opc, double adRemCBSRet_Opc, double vCBSMonoRet_Opc, double pDifIBS_Opc, double vIBSMonoDif_Opc, double pDifCBS_Opc, double vCBSMonoDif_Opc, double vTotIBSMonoItem, double vTotCBSMonoItem)
+
+  * [RTC-5.0.0-012] grupo DFeReferenciado
+
+     string DFeReferenciado(string chaveAcesso, int nItem)
+
+  * [RTC-5.0.0-013] grupo gIBSCBS
+
+     string gIBSCBS(double vBC, string gIBSUF, string gIBSMun, string gCBS, string gTribRegular_Opc, string gIBSCredPres_Opc, string gCBSCredPres_Opc, string gTribCompraGov_Opc)
+
+  * [RTC-5.0.0-014] permite informar os novos grupos de tributos da RTC: IS e IBSCBS
+
+     string impostoRTC(double vTotTrib, string Grupo_Icms, string Grupo_Ipi, string Grupo_Ii, string Grupo_Pis, string Grupo_Pisst, string Grupo_Cofins, string Grupo_Cofinsst, string Grupo_Issqn, string Grupo_ICMSUFDest, string Grupo_IS, string Grupo_IBSCBS)
+
+  * [RTC-5.0.0-015] grupo gIBS do total
+
+     string gIBSTot(double vDif_UF, double vDevTrib_UF, double vIBSUF, double vDif_Mun, double vDevTrib_Mun, double vIBSMun, double vIBS, double vCredPres, double vCredPresCondSus)
+
+  * [RTC-5.0.0-016] grupo gCBS do total 
+
+     string gCBSTot(double vDif, double vDevTrib, double vCBS, double vCredPres, double vCredPresCondSus)
+
+  * [RTC-5.0.0-017] grupo gMono do total 
+
+     string gMonoTot(double vIBSMono, double vCBSMono, double vIBSMonoReten, double vCBSMonoReten, double vIBSMonoRet, double vCBSMonoRet)
+
+  * [RTC-5.0.0-018] grupo IBSCBSTot
+
+     string IBSCBSTot(double vBCIBSCBS, string gIBS_Opc, string gCBS_Opc, string gMono_Opc)
+
+  * [RTC-5.0.0-019] grupo totalRTC
+
+     string totalRTC(string ICMSTot, string ISSQNtot, string retTrib, double vIS, string IBSCBSTot, double vNFTot)
+
+  * [RTC-5.0.0-020] permite informar os novso campos da RTC: vItem e DFeReferenciado
+
+     string detalheRTC(int nItem, string produto, string imposto, string infAdProd_Opc, double pDevol_Opc, double vIPIDevol_Opc, string obsContItem_Opc, string obsFiscoItem_Opc, double vItem, string DFeReferenciado_Opc)
+
+  * [RTC-5.0.0-021] Evento 112110 - Informação efetivo pagamento integral para liberar crédito presumido do adquirente
+
+     string ev112110_informaPagto(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string detEvento, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca)
+
+  * [RTC-5.0.0-022] Evento 211110 - Solicitação de Apropriação de crédito presumido
+
+     string ev211110_credPresumido(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gCredPres, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca)
+
+  * [RTC-5.0.0-023] Evento 211110 - gera grupo gCredPres
+
+     string gCredPres(int nItem, double vBC, string cCredPresIBS_Opc, double pCredPresIBS_Opc, double vCredPresIBS_Opc, string cCredPresCBS_Opc, double pCredPresCBS_Opc, double vCredPresCBS_Opc)
+
+  * [RTC-5.0.0-024] Evento 211120 - Destinação de item para consumo pessoal
+
+     string ev211120_destConsumo(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gConsumo, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+
+  * [RTC-5.0.0-025] Evento 211120 - gera grupo gConsumo
+
+     string gConsumo(int nItem, double vIBS, double vCBS, double qConsumo, string uConsumo, string refNF, int nItemRefNFe);
+
+  * [RTC-5.0.0-026] Evento 211124 - Perecimento, perda, roubo ou furto durante o transporte contratado pelo adquirente
+
+     string ev211124_perdaFOB(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gPerecimento, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca)
+
+  * [RTC-5.0.0-027] Evento 211124 - gera grupo gPerecimento
+
+     string gPerecimento(int nItem, double vIBS, double vCBS, double qPerecimento, string uPerecimento)
+
+  * [RTC-5.0.0-028] Evento 211128 - Aceite de débito na apuração por emissão de nota de crédito
+
+     string ev211128_aceiteDebito(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string indAceitacao, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca)
+
+  * [RTC-5.0.0-029] Evento 211130 - Imobilização de Item
+
+     string ev211130_imobilizaItem(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gImobilizacao, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca)
+
+  * [RTC-5.0.0-030] Evento 211130 - gera grupo gImobilizacao
+
+     string gImobilizacao(int nItem, double vIBS, double vCBS, double qImobilizado, string uImobilizado)
+
+  * [RTC-5.0.0-031] Evento 211140 - Solicitação de Apropriação de Crédito de Combustível
+
+     string ev211140_credCombustivel(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gConsumoComb, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+
+  * [RTC-5.0.0-032] Evento 211140 - gera grupo gConsumoComb
+
+     string gConsumoComb(int nItem, double vIBS, double vCBS, double qComb, string uComb);
+
+  * [RTC-5.0.0-033] Evento 211150 - Solicitação de Apropriação de Crédito para bens e serviços que dependem de atividade do adquirente
+
+     string ev211150_credBensServicos(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gCredito, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+
+  * [RTC-5.0.0-034] Evento 211150 - gera grupo gCredito
+
+     string gCredito(int nItem, double vIBS, double vCBS);
+
+  * [RTC-5.0.0-035] Evento 412120 - Manifestação sobre Pedido de Transferência de Crédito de IBS em Operações de Sucessão
+
+     string ev412120_transCredIBS(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string indAceitacao, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+  
+  * [RTC-5.0.0-036] Evento 412130 - Manifestação sobre Pedido de Transferência de Crédito de CBS em Operações de Sucessão
+
+     string ev412130_transCredCBS(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string indAceitacao, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+    
+  * [RTC-5.0.0-037] Evento 110001 - Cancelamento de Evento
+
+     string ev110001_cancEvento(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string tpEventoAut, string nProtEvento, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+
+  * [RTC-5.0.0-038] grupo refNFe
+
+     string refNFe(string chaveNFe)
+
+  * [RTC-5.0.0-039] grupo gTransfCred
+
+     string gTransfCred(double vIBS, double vCBS);
+
+  * [RTC-5.0.0-040] grupo gTribCompraGov
+
+     string gTribCompraGov(double pAliqIBSUF, double vTribIBSUF, double pAliqIBSMun, double vTribIBSMun, double pAliqCBS, double vTribCBS);
+       
+  * [RTC-5.0.0-041] grupo gCredPresIBSZFM
+
+     string gCredPresIBSZFM(int tpCredPresIBSZFM, double vCredPresIBSZFM);
+
+  * [RTC-5.0.0-042] Evento 112130 - Perecimento, perda, roubo ou furto durante o transporte contratado pelo fornecedor
+
+     string ev112130_perdaCIF(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gPerecimento, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca)
+
+  * [RTC-5.0.0-043] Evento 112120 - Importação em ALC/ZFM não convertida em isenção
+
+     string ev112120_ImpALCZFM(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gPerecimento, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+
+  * [RTC-5.0.0-044] Evento 112140 - Fornecimento não realizado com pagamento antecipado
+
+     string ev112140_naoOcFornPagAnt(string siglaWS, int tipoAmbiente, string nomeCertificado, string versao, int tpAutor, string CNPJAutor, string cOrgaoAutor, string chaveNFe, string dhEvento, int nSeqEvento, string verAplic, string gItemNaoFornecido, out string nProtocolo, out string dProtocolo, out string msgDados, out string msgRetWS, out int cStat, out string msgResultado, string proxy, string usuario, string senha, string licenca);
+
+  * [RTC-5.0.0-045] Evento 112140 - gera grupo gItemNaoFornecido
+
+     string gItemNaoFornecido(int nItem, double vIBS, double vCBS, double qNaoFornecida, string uNaoFornecida)
+
+  * [RTC-5.0.0-046] Evento 112120 - gera grupo gConsumoZFM
+
+     string gConsumoZFM(int nItem, double vIBS, double vCBS, double qtde, string unidade)

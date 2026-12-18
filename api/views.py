@@ -14,7 +14,7 @@ from .reports import *
 from pathlib import Path
 from nfe_util.utils import *
 from mdfe_util.utils import *
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from io import BytesIO
 import shutil, requests, os
 import time as t
@@ -350,8 +350,12 @@ def gerar_danfe(request, empresa_filial, id_nfe, opcao=None):
         
         # Copia para a pasta DANFE PDF da empresa correspondente
         if Path(diretorio.Diretorio).is_dir():
-            if not Path(diretorio.Diretorio + nfe.ide_nNF + '-danfe.pdf').exists():
+            # if not Path(diretorio.Diretorio + nfe.ide_nNF + '-danfe.pdf').exists():
+            try:
                 shutil.copy(caminho_pdf, diretorio.Diretorio)
+            except Exception:
+                print('Erro ao copiar a DANFE!')
+                # return JsonResponse({'erro': True, 'mensagem': 'Erro ao copiar a DANFE!'}, json_dumps_params={'indent': 4, 'ensure_ascii': False})
         else:
             return JsonResponse({'erro': True, 'mensagem': 'Pasta da DANFE não encontrada!'}, json_dumps_params={'indent': 4, 'ensure_ascii': False})
 
@@ -362,8 +366,12 @@ def gerar_danfe(request, empresa_filial, id_nfe, opcao=None):
 
         # Copia para a pasta REPOSITORIO da empresa correspondente
         if Path(caminho_nfe).is_dir():
-            if not Path(caminho_nfe + nfe.ide_nNF + '-danfe.pdf').exists():
+            # if not Path(caminho_nfe + nfe.ide_nNF + '-danfe.pdf').exists():
+            try:
                 shutil.copy(caminho_pdf, caminho_nfe + nfe.ide_nNF + '-danfe.pdf')
+            except Exception:
+                print('Erro ao copiar a DANFE!')
+                # return JsonResponse({'erro': True, 'mensagem': 'Erro ao copiar a DANFE!'}, json_dumps_params={'indent': 4, 'ensure_ascii': False})
         else:
             Path(caminho_nfe).mkdir(parents=True, exist_ok=True)
             return JsonResponse({'erro': True, 'mensagem': 'Pasta da NF-e não encontrada!'}, json_dumps_params={'indent': 4, 'ensure_ascii': False})
@@ -851,6 +859,11 @@ def transmitir_nfce(request):
         nfe_itens = nome_tabela_itens.objects.filter(id_nfe=id_nfe).order_by('id_item')
     except nome_tabela_itens.DoesNotExist:
         return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Itens da Nota Fiscal não encontrada!'})
+
+    status = consulta_status_2g(empresa)
+    
+    if status[0] != 107 and int(nfe.ide_tpEmis) == 1:
+        return JsonResponse({'erro': True, 'status': status[0], 'mensagem': status[3]})
     
     cursor = connection.cursor()
 
@@ -877,7 +890,7 @@ def transmitir_nfce(request):
         status_retorno, msg_retorno = envia_nfe_sincrono(request, nfe, empresa)
 
         if status_retorno == 100:
-            gera_qrcode(nfe, empresa, 400, 400, nfe.QRCode)
+            gera_qrcode(nfe, empresa)
 
             cursor.execute('SELECT fp.Descricao,f.pagamento_vPag FROM FormasPagto_NFE f INNER JOIN FormasPagto fp ON f.pagamento_tPag = fp.Codigo WHERE id_nfe = %s AND ide_serie = %s ORDER BY f.pagamento_nForma', [nfe.id_nfe, nfe.ide_serie,])
 
@@ -961,6 +974,12 @@ def transmitir_nfe(request):
         nfe_itens = nome_tabela_itens.objects.filter(id_nfe=id_nfe).order_by('id_item')
     except nome_tabela_itens.DoesNotExist:
         return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Itens da Nota Fiscal não encontrada!'})
+
+    status = consulta_status_2g(empresa)
+
+    if status[0] != 107 and int(nfe.ide_tpEmis) == 1:
+        print('passou')
+        return JsonResponse({'erro': True, 'status': status[0], 'mensagem': status[3]})
     
     cursor = connection.cursor()
 
@@ -997,6 +1016,14 @@ def transmitir_nfe(request):
     if int(nfe.Pedido) > 0:
         if pedido.cod_oper in(1,3,8,14):
             atualiza_dimensoes_caixa(nfe)
+
+    if int(nfe.Pedido) > 0:
+        if pedido.cod_oper in(1,3,8,14):
+            if nfe.ide_idDest != 3 and not is_suframa(nfe.id_nfe, empresa.ide_serie):
+                total_pedido = round(float(pedido.vdnf + pedido.total_icms_st + pedido.valor_frete + pedido.total_ipi), 2)
+
+                if total_pedido != round(nfe.TotalICMS_vNF, 2):
+                    return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Total da NF-e difere do total do pedido!'})
 
     nfe.Transmitir = True
     nfe.DataEmissao = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
@@ -1132,6 +1159,15 @@ def cancelar_nfe(request):
         nfe = nome_tabela.objects.get(id_nfe=id_nfe)
     except nome_tabela.DoesNotExist:
         return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Nota Fiscal não encontrada!'})
+
+    data_faturamento_str = nfe.dhRecbto[:19].replace('T', ' ')
+    data_faturamento = datetime.strptime(data_faturamento_str, '%Y-%m-%d %H:%M:%S')
+    hoje = datetime.now()
+    diferenca = hoje - data_faturamento
+    passou_prazo = diferenca > timedelta(hours=23, minutes=55)
+
+    if passou_prazo:
+        return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Passou o prazo de cancelamento (24 horas)!'})
     
     if not justificativa:
         return JsonResponse({'erro': True, 'status': 0, 'mensagem': 'Justificativa não foi informada!'})
@@ -1306,16 +1342,9 @@ def gerar_gnre(request):
 
         if nro_recibo is None or nro_recibo == '':
             gera_xmlgnre(nfe, empresa, receita, detalhamento_receita, data_vencimento, data_pagamento)
-            status_envia_gnre = envia_gnre(nfe, empresa, receita)
+            status_envia_gnre, nro_recibo = envia_gnre(nfe, empresa, receita)
 
             if status_envia_gnre == 100:
-                if receita == 100099:
-                    nro_recibo = pedido.gnre_protocolo
-                elif receita == 100102:
-                    nro_recibo = pedido.difal_protocolo
-                elif receita == 100129:
-                    nro_recibo = pedido.fcp_protocolo
-
                 t.sleep(5)
                 status_busca_gnre = busca_gnre(request, nfe, empresa, nro_recibo, receita)
             else:

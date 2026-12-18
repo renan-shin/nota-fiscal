@@ -75,7 +75,7 @@ def remove_acentos(texto):
 
     return texto
 
-def gera_qrcode(nfe, empresa, width, height, texto):
+def gera_qrcode(nfe, empresa):
     qr = qrcode.QRCode(
         version=1,                # Tamanho do QR Code (1 é o menor, 40 o maior)
         error_correction=qrcode.constants.ERROR_CORRECT_L, # Nível de correção de erro
@@ -83,7 +83,7 @@ def gera_qrcode(nfe, empresa, width, height, texto):
         border=1,                 # Espessura da borda branca
     )
 
-    qr.add_data(texto)
+    qr.add_data(nfe.QRCode)
     qr.make(fit=True)
 
     if nfe.ide_mod == 65:
@@ -97,7 +97,7 @@ def gera_qrcode(nfe, empresa, width, height, texto):
     arquivo_img = diretorio.Diretorio + nfe.ide_nNF + '.jpg'
 
     img = qr.make_image(fill_color="black", back_color="white")
-    img_final = img.resize((width, height), resample=Image.NEAREST)
+    img_final = img.resize((400, 400), resample=Image.NEAREST)
     img_final.save(arquivo_img)
 
     return arquivo_img
@@ -351,7 +351,7 @@ def ide(nfe, empresa):
     )
 
 def emit(empresa):
-    return obj_nfe_util.emitente2G(
+    return obj_nfe_util.emitente_v160(
         empresa.emit_CNPJ,
         '',# empresa.emit_CPF,
         empresa.emit_xNome,
@@ -371,7 +371,12 @@ def emit(empresa):
         empresa.emit_IEST if empresa.emit_IEST else '',
         empresa.emit_IM if empresa.emit_IM else '',
         empresa.emit_CNAE if empresa.emit_IM else '',
-        empresa.emit_CRT
+        empresa.emit_CRT,
+        '', # ISUFEmit_Opc
+        '1', # tpRegimeIBSCBS_Opc
+        '', # CPFAdicional_Opc
+        '', # CNPJAdicional_Opc
+        '', # cIndOpCN_Opc
     )
 
 def dest(nfe, empresa):
@@ -387,7 +392,7 @@ def dest(nfe, empresa):
     # elif int(nfe.dest_indIEDest) in(2,9):
     #     dest_IE = ''
 
-    return obj_nfe_util.destinatario310(
+    return obj_nfe_util.destinatario_v160(
         dest_CNPJ,
         dest_CPF,
         nfe.dest_idEstrangeiro if nfe.dest_idEstrangeiro else '',
@@ -407,7 +412,10 @@ def dest(nfe, empresa):
         nfe.dest_IE if nfe.dest_IE else '',
         nfe.dest_ISUF if nfe.dest_ISUF else '',
         nfe.dest_IM if nfe.dest_IM else '',
-        nfe.dest_eMail if nfe.dest_eMail else ''
+        nfe.dest_eMail.replace('&', '&amp;') if nfe.dest_eMail else '',
+        '', # cCIBObra_Opc
+        '', # CPFAdicional_Opc
+        '', # CNPJAdicional_Opc
     )
 
 def det_prod(nfe, nfe_itens, empresa):
@@ -451,7 +459,7 @@ def det_prod(nfe, nfe_itens, empresa):
         else:
             credPresumido_Opc = ''
 
-        det_produto = obj_nfe_util.produtoRTCv130(
+        det_produto = obj_nfe_util.produto_v160(
             item.prod_cProd if item.prod_cProd else '',
             item.prod_cEAN if item.prod_cEAN else '',
             item.prod_xProd.replace('&', '&amp;') if item.prod_xProd else '',
@@ -485,7 +493,11 @@ def det_prod(nfe, nfe_itens, empresa):
             '', # rastro
             credPresumido_Opc,
             item.indBemMovelUsado_Opc if item.indBemMovelUsado_Opc else 0,
-            item.tpCredPresIBSZFM_Opc if item.tpCredPresIBSZFM_Opc else ''
+            item.tpCredPresIBSZFM_Opc if item.tpCredPresIBSZFM_Opc else '',
+            item.prod_vUnCOMLiq if item.prod_vUnCOMLiq else 0,
+            item.prod_vProdLiq if item.prod_vProdLiq else 0,
+            item.cAtivSN_Opc if item.cAtivSN_Opc else '',
+            item.nDPI_Opc if item.nDPI_Opc else ''
         )
 
         if (item.icms_CST == '60' or item.icms_CST == '500') and nfe.ide_indFinal == 0:
@@ -642,29 +654,41 @@ def det_prod(nfe, nfe_itens, empresa):
         det_obsFiscoItem = obj_nfe_util.obsCont('', '')
 
         if nfe.ide_finNFe == 4 and nfe.referenciar_NF == 1:
-            tabela_cabec = apps.get_model('nfe_util', empresa.Tabela)
-            tabela_itens = apps.get_model('nfe_util', empresa.TabelaItens)
-
             if item.chaveAcessoRef and item.chaveAcessoRef != '':
-                try:
-                    nfe_original = tabela_cabec.objects.filter(chave_acesso=item.chaveAcessoRef.replace(' ', '')).first()
-                except tabela_cabec.DoesNotExist:
-                    return produtos
-            
-            if (item.chaveAcessoRef and item.chaveAcessoRef != '') and (item.ref_nItem and item.ref_nItem != ''):
-                det_DFeReferenciado = DFeRefer(item)
-            else:
-                try:
-                    item_nfe_original = tabela_itens.objects.filter(id_nfe=nfe_original.id_nfe, CodProd=item.CodProd).first()
-                except tabela_itens.DoesNotExist:
-                    return produtos
+                if item.ref_nItem is None or item.ref_nItem == '':
+                    cnpj_empresa = item.chaveAcessoRef.replace(' ', '')[6:20]
+                    print(cnpj_empresa)
+                    empresa_devolucao = Empresa.objects.filter(emit_CNPJ=cnpj_empresa).first()
 
-                item.chaveAcessoRef = nfe_original.chave_acesso
-                item.ref_nItem = item_nfe_original.det_nItem
-                item.save()
-                item.refresh_from_db()
+                    if not empresa_devolucao:
+                        return produtos
 
-                det_DFeReferenciado = DFeRefer(item)
+                    print(empresa_devolucao)
+                    
+                    tabela_cabec = apps.get_model('nfe_util', empresa_devolucao.Tabela)
+                    tabela_itens = apps.get_model('nfe_util', empresa_devolucao.TabelaItens)
+
+                    print(tabela_cabec)
+                
+                    try:
+                        nfe_original = tabela_cabec.objects.filter(chave_acesso=item.chaveAcessoRef.replace(' ', '')).first()
+                    except tabela_cabec.DoesNotExist:
+                        return produtos
+                else:
+                    det_DFeReferenciado = DFeRefer(item)
+                # else:
+                #     if nfe_original:
+                #         try:
+                #             item_nfe_original = tabela_itens.objects.filter(id_nfe=nfe_original.id_nfe, CodProd=item.CodProd).first()
+                #         except tabela_itens.DoesNotExist:
+                #             return produtos
+        
+                #         item.chaveAcessoRef = nfe_original.chave_acesso
+                #         item.ref_nItem = item_nfe_original.det_nItem
+                #         item.save()
+                #         item.refresh_from_db()
+        
+                #         det_DFeReferenciado = DFeRefer(item)
         else:
             det_DFeReferenciado = ''
 
@@ -700,15 +724,15 @@ def NFAntePgto_RefNF(nfe):
     return xml.replace(' ', '')
 
 def gera_IBSCBS(nfe, empresa, item):
-    if item.IBSCBS_CST == '000' or item.IBSCBS_CST == '200' or item.IBSCBS_CST == '510' or item.IBSCBS_CST == '515' or item.IBSCBS_CST == '550':
+    if item.Ibscbs_CST == '000' or item.Ibscbs_CST == '200' or item.Ibscbs_CST == '510' or item.Ibscbs_CST == '515' or item.Ibscbs_CST == '550':
         gTributo = gIBSCBS(nfe, empresa.ide_serie, item)
-    elif item.IBSCBS_CST == '620':
+    elif item.Ibscbs_CST == '620':
         gTributo = gIBSCBSMono(item)
-    elif item.IBSCBS_CST == '800':
+    elif item.Ibscbs_CST == '800':
         gTributo = gTransfCred(item)
-    elif item.IBSCBS_CST == '811':
+    elif item.Ibscbs_CST == '811':
         gTributo = gAjusteCompet(item)
-    elif item.IBSCBS_CST == '410' or item.IBSCBS_CST == '810' or item.IBSCBS_CST == '830':
+    elif item.Ibscbs_CST == '410' or item.Ibscbs_CST == '810' or item.Ibscbs_CST == '830':
         gTributo = ''
     else:
         gTributo = ''
@@ -716,20 +740,20 @@ def gera_IBSCBS(nfe, empresa, item):
     gEstornoCred_vCBSEstCred = item.gEstornoCred_vCBSEstCred if item.gEstornoCred_vCBSEstCred else 0
     gCredPresIBSZFM_vCredPresIBSZFM = item.gCredPresIBSZFM_vCredPresIBSZFM if item.gCredPresIBSZFM_vCredPresIBSZFM else 0
 
-    if item.IBSCBS_CST == '811' and gEstornoCred_vCBSEstCred > 0:
+    if item.Ibscbs_CST == '811' and gEstornoCred_vCBSEstCred > 0:
         gEstornoCred_Opc = gEstornoCred(item)
     else:
         gEstornoCred_Opc = ''
 
-    if item.IBSCBS_CST == '810' and gCredPresIBSZFM_vCredPresIBSZFM > 0:
+    if item.Ibscbs_CST == '810' and gCredPresIBSZFM_vCredPresIBSZFM > 0:
         gCredPresumido_Opc = gCredPresIBSZFM(item)
     else:
         gCredPresumido_Opc = ''
 
     return obj_nfe_util.IBSCBSv130(
-        item.IBSCBS_CST,
-        item.IBSCBS_cClassTrib,
-        item.IBSCBS_indDoacao_Opc if item.IBSCBS_indDoacao_Opc else '',
+        item.Ibscbs_CST,
+        item.Ibscbs_cClassTrib,
+        item.Ibscbs_indDoacao_Opc if item.Ibscbs_indDoacao_Opc else '',
         gTributo,
         gEstornoCred_Opc,
         gCredPresumido_Opc
@@ -752,13 +776,11 @@ def gIBSCBS(nfe, serie, item):
     grupoIBSMun = gIBSMun(item)
     grupoCBS = gCBS(item)
 
-    print(grupoIBSUF, grupoIBSMun, grupoCBS)
-
     return obj_nfe_util.gIBSCBSv130(
-        item.IBSCBS_vBC if item.IBSCBS_vBC else 0,
+        item.Ibscbs_vBC if item.Ibscbs_vBC else 0,
         grupoIBSUF,
         grupoIBSMun,
-        item.IBSCBS_vIBS if item.IBSCBS_vIBS else 0,
+        item.Ibscbs_vIBS if item.Ibscbs_vIBS else 0,
         grupoCBS,
         gTribRegular_Opc,
         gTribCompraGov_Opc
@@ -790,7 +812,8 @@ def gIBSCBSMono(item):
     )
 
 def gTransfCred(item):
-    return obj_nfe_util.gTransfCred(
+    return obj_nfe_util.gTransfCred_v160(
+        item.gTransfCred_competApur if item.gTransfCred_competApur else '',
         item.gTransfCred_vIBS if item.gTransfCred_vIBS else 0,
         item.gTransfCred_vCBS if item.gTransfCred_vCBS else 0
     )
@@ -803,9 +826,10 @@ def gAjusteCompet(item):
     )
 
 def gEstornoCred(item):
-    return obj_nfe_util.gEstornoCred(
+    return obj_nfe_util.gEstornoCred_v160(
         item.gEstornoCred_vIBSEstCred if item.gEstornoCred_vIBSEstCred else 0,
-        item.gEstornoCred_vCBSEstCred if item.gEstornoCred_vCBSEstCred else 0
+        item.gEstornoCred_vCBSEstCred if item.gEstornoCred_vCBSEstCred else 0,
+        item.gEstornoCred_dPerda_Opc if item.gEstornoCred_dPerda_Opc else ''
     )
 
 def gCredPresIBSZFM(item):
@@ -815,9 +839,17 @@ def gCredPresIBSZFM(item):
         item.gCredPresIBSZFM_vCredPresIBSZFM if item.gCredPresIBSZFM_vCredPresIBSZFM else 0
     )
 
+def gALCZFMCBS_RTC(item):
+    return obj_nfe_util.gALCZFMCBS(
+        item.gALCZFMCBS_tpALCZFMCBS if item.gALCZFMCBS_tpALCZFMCBS else 0,
+        item.gALCZFMCBS_nProcSuframa if item.gALCZFMCBS_nProcSuframa else '',
+        item.gALCZFMCBS_pAliqEfetRegCBS if item.gALCZFMCBS_pAliqEfetRegCBS else 0.00,
+        item.gALCZFMCBS_vTribRegCBS if item.gALCZFMCBS_vTribRegCBS else 0.00
+    )
+
 def DFeRefer(item):
     return obj_nfe_util.DFeReferenciado(
-        item.chaveAcessoRef if item.chaveAcessoRef else '',
+        item.chaveAcessoRef.replace(' ', '') if item.chaveAcessoRef else '',
         item.ref_nItem if item.ref_nItem else 0
     )
 
@@ -851,13 +883,14 @@ def gIBSMun(item):
     )
 
 def gCBS(item):
-    return obj_nfe_util.gCBS(
+    return obj_nfe_util.gCBSv140(
         item.gCBS_pCBS if item.gCBS_pCBS else 0,
         item.gCBS_pDif_Opc if item.gCBS_pDif_Opc else 0,
         item.gCBS_vDif_Opc if item.gCBS_vDif_Opc else 0,
         item.gCBS_vDevTrib_Opc if item.gCBS_vDevTrib_Opc else 0,
         item.gCBS_pRedAliq_Opc if item.gCBS_pRedAliq_Opc else 0,
         item.gCBS_pAliqEfet_Opc if item.gCBS_pAliqEfet_Opc else 0,
+        gALCZFMCBS_RTC,
         item.gCBS_vCBS if item.gCBS_vCBS else 0
     )
 
@@ -1043,7 +1076,7 @@ def xmlLocalEntrega(nfe, empresa):
         '',
         '',
         '',
-        ''
+        nfe.entrega_IE if nfe.entrega_IE else '',
     )
 
 def cobr(nfe, empresa):
@@ -1215,6 +1248,10 @@ def gera_chave_acesso(nfe, empresa):
         nfe.ide_cNF = cnf
         nfe.ide_cDV = cdv
         nfe.ide_dhEmi = hoje.strftime('%Y-%m-%d') + 'T' + hoje.strftime('%H:%M:%S') + vhv
+        
+        if nfe.ide_mod == 55:
+            nfe.QRCode = f"https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?tipoConsulta=resumo&nfe={chave_nfe}"
+
         nfe.save()
 
     return status
@@ -1401,10 +1438,17 @@ def envia_nfe_sincrono(request, nfe, empresa):
     dh_protocolo = ''
     nfe_assinada = ''
 
+    if int(nfe.ide_tpEmis) != 1:
+        sigla_webservice = empresa.SiglaWebServiceCont
+    else:
+        sigla_webservice = empresa.SiglaWebService
+
+    print(sigla_webservice)
+
     if nfe.ide_mod == 55:
-        sigla_webservice = empresa.SiglaWebService.upper()
+        sigla_webservice = sigla_webservice.upper()
     elif nfe.ide_mod == 65:
-        sigla_webservice = empresa.SiglaWebService.lower()
+        sigla_webservice = sigla_webservice.lower()
 
     retorno = obj_nfe_util.EnviaNFSincrono(
         sigla_webservice,
@@ -1506,8 +1550,13 @@ def gera_cce(request, nfe, empresa):
     usuario = ''
     senha = ''
 
+    if int(nfe.ide_tpEmis) != 1:
+        sigla_webservice = empresa.SiglaWebServiceCont.upper()
+    else:
+        sigla_webservice = empresa.SiglaWebService.upper()
+
     procCCe = obj_nfe_util.EnviaCCe2G(
-        empresa.SiglaWebService,
+        sigla_webservice,
         empresa.IdentificacaoAmbiente,
         empresa.Certificado,
         empresa.VersaoSchema,
@@ -1592,8 +1641,13 @@ def cancela_nfe(request, nfe, empresa):
     data_protocolo_canc = ''
     dh_evento = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
+    if int(nfe.ide_tpEmis) != 1:
+        sigla_webservice = empresa.SiglaWebServiceCont.upper()
+    else:
+        sigla_webservice = empresa.SiglaWebService.upper()
+
     procCancNFe = obj_nfe_util.CancelaNFEvento(
-        empresa.SiglaWebService,
+        sigla_webservice,
         empresa.IdentificacaoAmbiente,
         empresa.Certificado,
         empresa.VersaoSchema,
@@ -1788,7 +1842,8 @@ def gera_xmlgnre(nfe, empresa, receita, detalhamento_receita, data_vencimento, d
 
     endereco_emitente = empresa.emit_xLgr + ', ' + (empresa.emit_nro if empresa.emit_nro else 'S/N')
 
-    xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><TLote_GNRE versao="2.00" xmlns="http://www.gnre.pe.gov.br"><guias>'
+    # xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes" ?><TLote_GNRE versao="2.00" xmlns="http://www.gnre.pe.gov.br"><guias>'
+    xml = '<TLote_GNRE xmlns="http://www.gnre.pe.gov.br" versao="2.00"><guias>'
     xml = xml + f'<TDadosGNRE versao="2.00"><ufFavorecida>{nfe.dest_UF}</ufFavorecida><tipoGnre>0</tipoGnre>'
     xml = xml + f'<contribuinteEmitente><identificacao><CNPJ>{empresa.emit_CNPJ}</CNPJ></identificacao><razaoSocial>{empresa.emit_xNome}</razaoSocial>'
     xml = xml + f'<endereco>{endereco_emitente}</endereco><municipio>{str(empresa.emit_cMun)[-5:]}</municipio><uf>{empresa.emit_UF}</uf>'
@@ -1935,7 +1990,7 @@ def envia_gnre(nfe, empresa, receita):
                 pedido.save()
                 pedido.refresh_from_db()
 
-    return status
+    return status, nro_recibo
 
 def busca_gnre(request, nfe, empresa, nro_recibo, receita):
     msg_dados = ''

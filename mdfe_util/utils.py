@@ -10,6 +10,7 @@ import win32com.client
 import xml.etree.ElementTree as ET
 
 try:
+    # obj_mdfe_util = win32com.client.Dispatch("{02E8B11B-30A6-479B-82BF-9AD7ECEE187D}")
     obj_mdfe_util = win32com.client.Dispatch("{02E8B11B-30A6-479B-82BF-9AD7ECEE187D}")
     print("Objeto MDF-e carregado com sucesso!")
 except Exception as e:
